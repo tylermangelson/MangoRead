@@ -24,11 +24,7 @@
       --radius: 14px;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
@@ -38,7 +34,6 @@
       min-height: 100vh;
     }
 
-    /* Header */
     header {
       position: sticky;
       top: 0;
@@ -96,27 +91,11 @@
       font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
     }
 
-    .back-btn:hover {
-      background: var(--surface-muted);
-      border-color: #d6c8b8;
-    }
+    .back-btn:hover { background: var(--surface-muted); }
 
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Buttons */
-    button {
-      font-family: inherit;
-      cursor: pointer;
-      border: none;
-      background: none;
-    }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; }
 
     .btn {
       display: inline-flex;
@@ -127,40 +106,12 @@
       border-radius: 10px;
       font-size: 0.9rem;
       font-weight: 600;
-      transition: background 0.15s, transform 0.08s, border-color 0.15s;
     }
 
-    .btn:active {
-      transform: scale(0.98);
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    .btn-primary:hover {
-      background: var(--accent-hover);
-    }
-
-    .btn-secondary {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-
-    .btn-secondary:hover {
-      background: var(--surface-muted);
-    }
-
-    .btn-danger {
-      background: var(--danger);
-      color: #fff;
-    }
-
-    .btn-danger:hover {
-      background: #be3838;
-    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: var(--surface-muted); }
 
     .btn-google {
       width: 100%;
@@ -171,12 +122,8 @@
       font-size: 0.98rem;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     }
+    .btn-google:hover { background: #f8f6f2; }
 
-    .btn-google:hover {
-      background: #f8f6f2;
-    }
-
-    /* User pill */
     .user-pill {
       display: inline-flex;
       align-items: center;
@@ -186,7 +133,6 @@
       border: 1px solid var(--border);
       border-radius: 999px;
       font-size: 0.85rem;
-      color: var(--text);
     }
 
     .user-avatar {
@@ -202,11 +148,7 @@
       overflow: hidden;
     }
 
-    .user-avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
     .sync-dot {
       width: 8px;
@@ -216,12 +158,7 @@
       display: inline-block;
     }
 
-    /* Main Container */
-    main {
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 24px 20px 64px;
-    }
+    main { max-width: 980px; margin: 0 auto; padding: 24px 20px 64px; }
 
     .toolbar {
       display: flex;
@@ -232,24 +169,9 @@
       margin-bottom: 20px;
     }
 
-    .folder-heading {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 1.45rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .toolbar-buttons {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    section {
-      margin-bottom: 30px;
-    }
+    .folder-heading { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+    .toolbar-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+    section { margin-bottom: 30px; }
 
     .section-title {
       font-size: 0.82rem;
@@ -260,186 +182,53 @@
       margin-bottom: 12px;
     }
 
-    /* Currently Reading Shelf (Root Only) */
-    .reading-grid {
+    .reading-grid, .books-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
       gap: 14px;
     }
 
-    .reading-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .reading-card .book-title {
-      font-weight: 700;
-      font-size: 1rem;
-    }
-
-    .reading-card .book-author {
-      font-size: 0.86rem;
-      color: var(--text-muted);
-    }
-
-    .progress-bar {
-      width: 100%;
-      height: 7px;
-      border-radius: 999px;
-      background: var(--surface-muted);
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      background: var(--accent);
-      border-radius: 999px;
-      transition: width 0.25s ease;
-    }
-
-    .progress-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-
-    /* Folders Grid */
     .folders-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
       gap: 12px;
     }
 
-    .folder-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      transition: border-color 0.15s, box-shadow 0.15s;
-      cursor: pointer;
-    }
-
-    .folder-card:hover {
-      border-color: var(--accent);
-      box-shadow: var(--shadow);
-    }
-
-    .folder-info {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      flex: 1;
-    }
-
-    .folder-icon {
-      font-size: 1.35rem;
-      flex-shrink: 0;
-    }
-
-    .folder-name {
-      font-weight: 600;
-      font-size: 0.96rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .folder-count {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    .icon-btn {
-      padding: 6px;
-      border-radius: 8px;
-      color: var(--text-muted);
-      font-size: 0.9rem;
-      transition: background 0.15s, color 0.15s;
-    }
-
-    .icon-btn:hover {
-      background: var(--surface-muted);
-      color: var(--text);
-    }
-
-    .icon-btn.danger:hover {
-      background: var(--danger-soft);
-      color: var(--danger);
-    }
-
-    /* Books Grid */
-    .books-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 14px;
-    }
-
-    .book-card {
+    .reading-card, .book-card, .folder-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 12px;
-      transition: box-shadow 0.15s, border-color 0.15s;
-    }
-
-    .book-card:hover {
-      border-color: #d6c8b8;
       box-shadow: var(--shadow);
     }
 
-    .book-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-    }
+    .reading-card, .book-card { display: flex; flex-direction: column; gap: 10px; }
+    .folder-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+    .folder-card:hover { border-color: var(--accent); }
+    .folder-info { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .folder-icon { font-size: 1.35rem; }
+    .folder-name { font-weight: 600; font-size: 0.96rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .folder-count { font-size: 0.78rem; color: var(--text-muted); }
 
-    .book-title {
-      font-weight: 700;
-      font-size: 0.98rem;
-      margin-bottom: 2px;
-    }
+    .book-title { font-weight: 700; font-size: 0.98rem; }
+    .book-author { font-size: 0.85rem; color: var(--text-muted); }
+    .badge { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-top: 6px; }
 
-    .book-author {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-    }
-
-    .badge {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      margin-top: 6px;
-    }
+    .progress-bar { width: 100%; height: 7px; border-radius: 999px; background: var(--surface-muted); overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); }
 
     .book-actions {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
       padding-top: 8px;
       border-top: 1px solid var(--surface-muted);
     }
+
+    .icon-btn { padding: 6px; border-radius: 8px; color: var(--text-muted); }
+    .icon-btn:hover { background: var(--surface-muted); color: var(--text); }
+    .icon-btn.danger:hover { background: var(--danger-soft); color: var(--danger); }
 
     .empty-state {
       background: var(--surface);
@@ -448,14 +237,9 @@
       padding: 36px 20px;
       text-align: center;
       color: var(--text-muted);
+      grid-column: 1 / -1;
     }
 
-    .empty-state p {
-      margin-top: 6px;
-      font-size: 0.92rem;
-    }
-
-    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -467,10 +251,7 @@
       justify-content: center;
       padding: 20px;
     }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
+    .modal-backdrop.open { display: flex; }
 
     .modal {
       background: var(--surface);
@@ -481,90 +262,26 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
     }
 
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .modal-title { font-size: 1.15rem; font-weight: 700; }
+    .modal-subtitle { font-size: 0.92rem; color: var(--text-muted); margin-bottom: 18px; }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; }
 
-    .modal-title {
-      font-size: 1.15rem;
-      font-weight: 700;
-    }
-
-    .modal-subtitle {
-      font-size: 0.92rem;
-      color: var(--text-muted);
-      margin-bottom: 18px;
-    }
-
-    .form-group {
-      margin-bottom: 14px;
-    }
-
-    label {
-      display: block;
-      font-size: 0.85rem;
-      font-weight: 600;
-      margin-bottom: 5px;
-      color: var(--text);
-    }
-
-    input[type="text"],
-    input[type="number"],
-    select {
+    input[type="text"], input[type="number"], select {
       width: 100%;
       padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
       font-size: 0.95rem;
       font-family: inherit;
-      background: #fff;
-      color: var(--text);
     }
 
-    input:focus,
-    select:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
-    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; margin-top: 4px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.9rem;
-      margin-top: 4px;
-    }
-
-    .checkbox-row input {
-      width: 16px;
-      height: 16px;
-      accent-color: var(--accent);
-    }
-
-    .modal-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 20px;
-    }
-
-    .delete-options {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-top: 14px;
-    }
-
+    .delete-options { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
     .delete-option-btn {
       width: 100%;
       text-align: left;
@@ -572,32 +289,13 @@
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--surface);
-      transition: background 0.15s, border-color 0.15s;
     }
+    .delete-option-btn:hover { background: var(--surface-muted); }
+    .delete-option-btn.danger:hover { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+    .delete-option-btn strong { display: block; font-size: 0.94rem; }
+    .delete-option-btn span { font-size: 0.82rem; color: var(--text-muted); }
 
-    .delete-option-btn:hover {
-      background: var(--surface-muted);
-    }
-
-    .delete-option-btn.danger:hover {
-      background: var(--danger-soft);
-      border-color: var(--danger);
-      color: var(--danger);
-    }
-
-    .delete-option-btn strong {
-      display: block;
-      font-size: 0.94rem;
-    }
-
-    .delete-option-btn span {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-    }
-
-    .hidden {
-      display: none !important;
-    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -635,26 +333,22 @@
       </div>
     </div>
 
-    <!-- Root-only Currently Reading Shelf -->
     <section id="currentlyReadingSection" class="hidden">
       <h2 class="section-title">Currently Reading</h2>
       <div id="currentlyReadingGrid" class="reading-grid"></div>
     </section>
 
-    <!-- Subfolders -->
     <section id="foldersSection">
       <h2 class="section-title">Folders</h2>
       <div id="foldersGrid" class="folders-grid"></div>
     </section>
 
-    <!-- Books -->
     <section id="booksSection">
       <h2 class="section-title">Books</h2>
       <div id="booksGrid" class="books-grid"></div>
     </section>
   </main>
 
-  <!-- Friendly Sign-In Modal -->
   <div id="authModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-header">
@@ -676,7 +370,6 @@
     </div>
   </div>
 
-  <!-- New Folder Modal -->
   <div id="folderModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-header">
@@ -696,7 +389,6 @@
     </div>
   </div>
 
-  <!-- Add / Edit Book Modal -->
   <div id="bookModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-header">
@@ -739,7 +431,6 @@
     </div>
   </div>
 
-  <!-- Safe Folder Deletion Modal -->
   <div id="deleteFolderModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-header">
@@ -764,14 +455,13 @@
   </div>
 
   <script>
-    // Mango Read — Baked-in Supabase Config
-    const SUPABASE_URL = 'https://eplnihwbulugkvpxkuyw.supabase.co';
+    // Mango Read — Fixed Supabase Config (with 'i' in eplnihwbuiugkvpxkuyw)
+    const SUPABASE_URL = 'https://eplnihwbuiugkvpxkuyw.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_KGRj-TsWyjD9jWv92TJFTA_5rx7K17X';
     const REDIRECT_URL = 'https://tylermangelson.github.io/MangoRead/';
 
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // State
     let currentUser = null;
     let currentFolderId = null;
     let pendingDeleteFolderId = null;
@@ -791,24 +481,19 @@
         const parsed = JSON.parse(raw);
         folders = Array.isArray(parsed.folders) ? parsed.folders : [];
         books = Array.isArray(parsed.books) ? parsed.books : [];
-      } catch (e) {
-        console.warn('Could not load local data:', e);
-      }
+      } catch (e) { console.warn('Could not load local data:', e); }
     }
 
     function saveLocal() {
       localStorage.setItem(LOCAL_KEY, JSON.stringify({ folders, books }));
     }
 
-    // Auth
     async function signInWithGoogle() {
       const { error } = await supabaseClient.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: REDIRECT_URL }
       });
-      if (error) {
-        alert('Could not sign in with Google: ' + error.message);
-      }
+      if (error) alert('Could not sign in with Google: ' + error.message);
     }
 
     async function signOut() {
@@ -827,18 +512,13 @@
         const name = meta.full_name || meta.name || currentUser.email || 'Account';
         document.getElementById('userName').textContent = name.split(' ')[0];
         const avatarEl = document.getElementById('userAvatar');
-        if (meta.avatar_url) {
-          avatarEl.innerHTML = `<img src="${meta.avatar_url}" alt="" />`;
-        } else {
-          avatarEl.textContent = name.charAt(0).toUpperCase();
-        }
+        avatarEl.innerHTML = meta.avatar_url ? `<img src="${meta.avatar_url}" alt="" />` : name.charAt(0).toUpperCase();
       } else {
         signInBtn.classList.remove('hidden');
         userMenu.classList.add('hidden');
       }
     }
 
-    // Supabase Sync
     async function loadFromCloud() {
       if (!currentUser) return;
       const [fRes, bRes] = await Promise.all([
@@ -855,11 +535,8 @@
       saveLocal();
       if (!currentUser) return;
       await supabaseClient.from('folders').upsert({
-        id: folder.id,
-        user_id: currentUser.id,
-        name: folder.name,
-        parent_id: folder.parent_id || null,
-        updated_at: new Date().toISOString()
+        id: folder.id, user_id: currentUser.id, name: folder.name,
+        parent_id: folder.parent_id || null, updated_at: new Date().toISOString()
       });
     }
 
@@ -872,18 +549,11 @@
       saveLocal();
       if (!currentUser) return;
       await supabaseClient.from('books').upsert({
-        id: book.id,
-        user_id: currentUser.id,
-        title: book.title,
-        author: book.author || null,
-        folder_id: book.folder_id || null,
-        format: book.format || 'pdf',
-        current_page: book.current_page || 0,
-        total_pages: book.total_pages || 100,
-        progress: book.progress || 0,
-        is_currently_reading: !!book.is_currently_reading,
-        last_read_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
+        id: book.id, user_id: currentUser.id, title: book.title, author: book.author || null,
+        folder_id: book.folder_id || null, format: book.format || 'pdf',
+        current_page: book.current_page || 0, total_pages: book.total_pages || 100,
+        progress: book.progress || 0, is_currently_reading: !!book.is_currently_reading,
+        last_read_at: new Date().toISOString(), updated_at: new Date().toISOString()
       });
     }
 
@@ -892,11 +562,7 @@
       await supabaseClient.from('books').delete().eq('user_id', currentUser.id).eq('id', bookId);
     }
 
-    // Navigation
-    function openFolder(folderId) {
-      currentFolderId = folderId;
-      render();
-    }
+    function openFolder(folderId) { currentFolderId = folderId; render(); }
 
     function goBack() {
       if (!currentFolderId) return;
@@ -905,14 +571,8 @@
       render();
     }
 
-    // Modals
-    function openModal(id) {
-      document.getElementById(id).classList.add('open');
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.remove('open');
-    }
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
     function populateFolderSelect(selectedId) {
       const sel = document.getElementById('bookFolderSelect');
@@ -946,7 +606,6 @@
       openModal('bookModal');
     }
 
-    // Safe Folder Deletion
     function getDescendantFolderIds(rootId) {
       const ids = [];
       const queue = [rootId];
@@ -963,16 +622,13 @@
       const folder = folders.find(f => f.id === folderId);
       if (!folder) return;
       pendingDeleteFolderId = folderId;
-
       const allIds = getDescendantFolderIds(folderId);
       const childFolderCount = allIds.length - 1;
       const childBookCount = books.filter(b => allIds.includes(b.folder_id)).length;
-
       document.getElementById('deleteFolderMessage').textContent =
         childFolderCount === 0 && childBookCount === 0
           ? `"${folder.name}" is empty. How would you like to delete it?`
           : `"${folder.name}" contains ${childFolderCount} subfolder${childFolderCount === 1 ? '' : 's'} and ${childBookCount} book${childBookCount === 1 ? '' : 's'}. What should happen to them?`;
-
       openModal('deleteFolderModal');
     }
 
@@ -980,15 +636,12 @@
       if (!pendingDeleteFolderId) return;
       const target = folders.find(f => f.id === pendingDeleteFolderId);
       if (!target) return;
-
       if (deleteContents) {
         const allIds = getDescendantFolderIds(pendingDeleteFolderId);
         const booksToDelete = books.filter(b => allIds.includes(b.folder_id));
         books = books.filter(b => !allIds.includes(b.folder_id));
         folders = folders.filter(f => !allIds.includes(f.id));
-        if (currentFolderId && allIds.includes(currentFolderId)) {
-          currentFolderId = target.parent_id || null;
-        }
+        if (currentFolderId && allIds.includes(currentFolderId)) currentFolderId = target.parent_id || null;
         saveLocal();
         await Promise.all([
           ...booksToDelete.map(b => deleteBookFromCloud(b.id)),
@@ -998,14 +651,10 @@
         const newParent = target.parent_id || null;
         const movedFolders = folders.filter(f => f.parent_id === target.id);
         const movedBooks = books.filter(b => b.folder_id === target.id);
-
         movedFolders.forEach(f => { f.parent_id = newParent; });
         movedBooks.forEach(b => { b.folder_id = newParent; });
         folders = folders.filter(f => f.id !== target.id);
-
-        if (currentFolderId === target.id) {
-          currentFolderId = newParent;
-        }
+        if (currentFolderId === target.id) currentFolderId = newParent;
         saveLocal();
         await Promise.all([
           ...movedFolders.map(f => upsertFolder(f)),
@@ -1013,7 +662,6 @@
           deleteFolderFromCloud(target.id)
         ]);
       }
-
       pendingDeleteFolderId = null;
       closeModal('deleteFolderModal');
       render();
@@ -1027,11 +675,8 @@
       render();
     }
 
-    // Rendering
     function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
 
     function render() {
@@ -1051,113 +696,59 @@
         document.getElementById('currentFolderTitle').textContent = 'Library';
       }
 
-      // Root-only Currently Reading shelf
       const readingSection = document.getElementById('currentlyReadingSection');
       const readingGrid = document.getElementById('currentlyReadingGrid');
       const currentlyReading = books.filter(b => b.is_currently_reading);
-
       if (!currentFolder && currentlyReading.length > 0) {
         readingSection.classList.remove('hidden');
         readingGrid.innerHTML = currentlyReading.map(book => {
           const pct = Math.min(100, Math.max(0, Math.round(book.progress || 0)));
-          return `
-            <div class="reading-card">
-              <div>
-                <div class="book-title">${escapeHtml(book.title)}</div>
-                ${book.author ? `<div class="book-author">${escapeHtml(book.author)}</div>` : ''}
-              </div>
-              <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
-              <div class="progress-meta">
-                <span>Page ${book.current_page || 0} of ${book.total_pages || 100}</span>
-                <span>${pct}%</span>
-              </div>
-              <div class="book-actions">
-                <button class="btn btn-secondary" style="padding:5px 10px;font-size:0.8rem;" onclick="openEditBookModal('${book.id}')">Update Progress</button>
-              </div>
-            </div>
-          `;
+          return `<div class="reading-card">
+            <div><div class="book-title">${escapeHtml(book.title)}</div>${book.author ? `<div class="book-author">${escapeHtml(book.author)}</div>` : ''}</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <div class="progress-meta"><span>Page ${book.current_page || 0} of ${book.total_pages || 100}</span><span>${pct}%</span></div>
+            <div class="book-actions"><button class="btn btn-secondary" style="padding:5px 10px;font-size:0.8rem;" onclick="openEditBookModal('${book.id}')">Update Progress</button></div>
+          </div>`;
         }).join('');
-      } else {
-        readingSection.classList.add('hidden');
-      }
+      } else { readingSection.classList.add('hidden'); }
 
-      // Folders
       const visibleFolders = folders.filter(f => (f.parent_id || null) === (currentFolderId || null));
       const foldersSection = document.getElementById('foldersSection');
       const foldersGrid = document.getElementById('foldersGrid');
-
       if (visibleFolders.length === 0) {
         foldersSection.classList.add('hidden');
       } else {
         foldersSection.classList.remove('hidden');
         foldersGrid.innerHTML = visibleFolders.map(folder => {
           const count = books.filter(b => b.folder_id === folder.id).length;
-          return `
-            <div class="folder-card" onclick="openFolder('${folder.id}')">
-              <div class="folder-info">
-                <span class="folder-icon">📁</span>
-                <div style="min-width:0;">
-                  <div class="folder-name">${escapeHtml(folder.name)}</div>
-                  <div class="folder-count">${count} book${count === 1 ? '' : 's'}</div>
-                </div>
-              </div>
-              <button class="icon-btn danger" title="Delete folder" onclick="requestDeleteFolder('${folder.id}', event)">🗑</button>
-            </div>
-          `;
+          return `<div class="folder-card" onclick="openFolder('${folder.id}')">
+            <div class="folder-info"><span class="folder-icon">📁</span><div style="min-width:0;"><div class="folder-name">${escapeHtml(folder.name)}</div><div class="folder-count">${count} book${count === 1 ? '' : 's'}</div></div></div>
+            <button class="icon-btn danger" title="Delete folder" onclick="requestDeleteFolder('${folder.id}', event)">🗑</button>
+          </div>`;
         }).join('');
       }
 
-      // Books
       const visibleBooks = books.filter(b => (b.folder_id || null) === (currentFolderId || null));
       const booksGrid = document.getElementById('booksGrid');
-
       if (visibleBooks.length === 0) {
-        booksGrid.innerHTML = `
-          <div class="empty-state" style="grid-column: 1 / -1;">
-            <strong>No books here yet</strong>
-            <p>Click <b>+ Add Book</b> to add your first book${currentFolder ? ' to this folder' : ''}.</p>
-          </div>
-        `;
+        booksGrid.innerHTML = `<div class="empty-state"><strong>No books here yet</strong><p>Click <b>+ Add Book</b> to add your first book${currentFolder ? ' to this folder' : ''}.</p></div>`;
       } else {
         booksGrid.innerHTML = visibleBooks.map(book => {
           const pct = Math.min(100, Math.max(0, Math.round(book.progress || 0)));
-          return `
-            <div class="book-card">
-              <div>
-                <div class="book-top">
-                  <div>
-                    <div class="book-title">${escapeHtml(book.title)}</div>
-                    ${book.author ? `<div class="book-author">${escapeHtml(book.author)}</div>` : ''}
-                  </div>
-                </div>
-                ${book.is_currently_reading ? `<span class="badge">Currently Reading</span>` : ''}
-              </div>
-              <div>
-                <div class="progress-bar" style="margin-bottom:6px;"><div class="progress-fill" style="width:${pct}%"></div></div>
-                <div class="progress-meta">
-                  <span>p. ${book.current_page || 0}/${book.total_pages || 100}</span>
-                  <span>${pct}%</span>
-                </div>
-              </div>
-              <div class="book-actions">
-                <button class="btn btn-secondary" style="padding:5px 10px;font-size:0.8rem;" onclick="openEditBookModal('${book.id}')">Edit</button>
-                <button class="icon-btn danger" title="Delete book" onclick="removeBook('${book.id}')">🗑</button>
-              </div>
-            </div>
-          `;
+          return `<div class="book-card">
+            <div><div class="book-title">${escapeHtml(book.title)}</div>${book.author ? `<div class="book-author">${escapeHtml(book.author)}</div>` : ''}${book.is_currently_reading ? `<span class="badge">Currently Reading</span>` : ''}</div>
+            <div><div class="progress-bar" style="margin-bottom:6px;"><div class="progress-fill" style="width:${pct}%"></div></div><div class="progress-meta"><span>p. ${book.current_page || 0}/${book.total_pages || 100}</span><span>${pct}%</span></div></div>
+            <div class="book-actions"><button class="btn btn-secondary" style="padding:5px 10px;font-size:0.8rem;" onclick="openEditBookModal('${book.id}')">Edit</button><button class="icon-btn danger" title="Delete book" onclick="removeBook('${book.id}')">🗑</button></div>
+          </div>`;
         }).join('');
       }
     }
 
-    // Event Listeners
     document.getElementById('backBtn').addEventListener('click', goBack);
     document.getElementById('signInBtn').addEventListener('click', () => openModal('authModal'));
     document.getElementById('googleSignInBtn').addEventListener('click', signInWithGoogle);
     document.getElementById('signOutBtn').addEventListener('click', signOut);
-    document.getElementById('newFolderBtn').addEventListener('click', () => {
-      document.getElementById('folderNameInput').value = '';
-      openModal('folderModal');
-    });
+    document.getElementById('newFolderBtn').addEventListener('click', () => { document.getElementById('folderNameInput').value = ''; openModal('folderModal'); });
     document.getElementById('addBookBtn').addEventListener('click', openAddBookModal);
     document.getElementById('deleteMoveBtn').addEventListener('click', () => confirmDeleteFolder(false));
     document.getElementById('deleteAllBtn').addEventListener('click', () => confirmDeleteFolder(true));
@@ -1183,40 +774,28 @@
       const total_pages = Math.max(1, parseInt(document.getElementById('bookTotalPagesInput').value, 10) || 1);
       const is_currently_reading = document.getElementById('bookCurrentlyReadingInput').checked;
       const progress = Math.min(100, (current_page / total_pages) * 100);
-
       let book;
       if (existingId) {
         book = books.find(b => b.id === existingId);
-        if (book) {
-          Object.assign(book, { title, author, folder_id, current_page, total_pages, progress, is_currently_reading });
-        }
+        if (book) Object.assign(book, { title, author, folder_id, current_page, total_pages, progress, is_currently_reading });
       } else {
         book = { id: uid(), title, author, folder_id, format: 'pdf', current_page, total_pages, progress, is_currently_reading };
         books.push(book);
       }
-
       closeModal('bookModal');
       render();
       if (book) await upsertBook(book);
     });
 
-    // Close modals when clicking backdrop
-    document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
-      backdrop.addEventListener('click', (e) => {
-        if (e.target === backdrop) backdrop.classList.remove('open');
-      });
-    });
+    document.querySelectorAll('.modal-backdrop').forEach(b => b.addEventListener('click', (e) => { if (e.target === b) b.classList.remove('open'); }));
 
-    // Init
     (async function init() {
       loadLocal();
       render();
-
       const { data: { session } } = await supabaseClient.auth.getSession();
       currentUser = session ? session.user : null;
       updateAuthUI();
       if (currentUser) await loadFromCloud();
-
       supabaseClient.auth.onAuthStateChange(async (_event, session) => {
         currentUser = session ? session.user : null;
         updateAuthUI();
