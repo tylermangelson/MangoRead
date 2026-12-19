@@ -1,0 +1,2488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Mango Read</title>
+
+  <!-- iPhone Home Screen Icon & Full-Screen App Mode -->
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mango Read">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts (with reliable offline system fallbacks) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+
+  <!-- Dexie.js (IndexedDB wrapper), JSZip (EPUB), PDF.js 3.11.174 -->
+  <script src="https://unpkg.com/dexie@3.2.4/dist/dexie.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+
+  <style>
+    :root,
+    [data-theme="light"] {
+      --bg-app: #f7f5f0;
+      --bg-surface: #ffffff;
+      --bg-subtle: #efece4;
+      --border: #e1dbd0;
+      --text-primary: #1f1e1b;
+      --text-secondary: #5c574f;
+      --text-muted: #8a8377;
+      --accent: #2c5244;
+      --accent-hover: #214034;
+      --accent-text: #ffffff;
+      --shadow-card: 0 2px 10px rgba(31, 30, 27, 0.045);
+      --shadow-pop: 0 18px 42px rgba(31, 30, 27, 0.18);
+      --reader-font: Georgia, 'Lora', 'Times New Roman', serif;
+    }
+
+    [data-theme="sepia"] {
+      --bg-app: #f2ead6;
+      --bg-surface: #faf4e6;
+      --bg-subtle: #e7dcc2;
+      --border: #d8c9a8;
+      --text-primary: #362a1d;
+      --text-secondary: #685540;
+      --text-muted: #8d785f;
+      --accent: #7a4b27;
+      --accent-hover: #613a1c;
+      --accent-text: #ffffff;
+      --shadow-card: 0 2px 10px rgba(54, 42, 29, 0.06);
+      --shadow-pop: 0 18px 42px rgba(54, 42, 29, 0.22);
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #141413;
+      --bg-surface: #1e1e1c;
+      --bg-subtle: #282824;
+      --border: #33332e;
+      --text-primary: #eeece6;
+      --text-secondary: #aba69c;
+      --text-muted: #78736a;
+      --accent: #79ab98;
+      --accent-hover: #8cbba9;
+      --accent-text: #121211;
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.34);
+      --shadow-pop: 0 18px 46px rgba(0, 0, 0, 0.62);
+    }
+
+    /* Offline-friendly Font Families */
+    [data-font="serif"]   { --reader-font: Georgia, 'Lora', 'Times New Roman', serif; }
+    [data-font="sans"]    { --reader-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    [data-font="bookish"] { --reader-font: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif; }
+    [data-font="mono"]    { --reader-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .surface { background-color: var(--bg-surface); border-color: var(--border); }
+    .subtle  { background-color: var(--bg-subtle); }
+    .border-theme { border-color: var(--border); }
+    .text-sec { color: var(--text-secondary); }
+    .text-mut { color: var(--text-muted); }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: var(--accent-text);
+      border: 1px solid var(--accent);
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn-primary:hover { background-color: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-primary:active { transform: translateY(1px); }
+
+    .btn-secondary {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn-secondary:hover { background-color: var(--bg-subtle); }
+    .btn-secondary:active { transform: translateY(1px); }
+
+    /* Highlight colors */
+    .hl-yellow { background-color: rgba(253, 224, 71, 0.48); border-radius: 2px; }
+    .hl-green  { background-color: rgba(134, 239, 172, 0.48); border-radius: 2px; }
+    .hl-blue   { background-color: rgba(147, 197, 253, 0.48); border-radius: 2px; }
+    .hl-pink   { background-color: rgba(249, 168, 212, 0.48); border-radius: 2px; }
+
+    [data-theme="dark"] .hl-yellow { background-color: rgba(234, 179, 8, 0.36); }
+    [data-theme="dark"] .hl-green  { background-color: rgba(34, 197, 94, 0.34); }
+    [data-theme="dark"] .hl-blue   { background-color: rgba(59, 130, 246, 0.36); }
+    [data-theme="dark"] .hl-pink   { background-color: rgba(236, 72, 153, 0.36); }
+
+    mark.hl-yellow, mark.hl-green, mark.hl-blue, mark.hl-pink {
+      padding: 0 2px;
+      color: inherit;
+      cursor: pointer;
+      position: relative;
+    }
+
+    /* Active highlight editing state with visible selection handle bars */
+    mark.hl-active {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-radius: 3px;
+    }
+    mark.hl-active::before,
+    mark.hl-active::after {
+      content: '';
+      position: absolute;
+      width: 3px;
+      top: -4px;
+      bottom: -4px;
+      background-color: var(--accent);
+      border-radius: 999px;
+      pointer-events: none;
+    }
+    mark.hl-active::before { left: -3px; }
+    mark.hl-active::after  { right: -3px; }
+
+    .pdf-hl-rect {
+      pointer-events: auto;
+      cursor: pointer;
+      transition: opacity 0.12s ease;
+    }
+    .pdf-hl-rect:hover { opacity: 0.85; outline: 1.5px solid var(--accent); }
+    .pdf-hl-rect.hl-active {
+      outline: 2px solid var(--accent);
+      z-index: 4;
+    }
+    .pdf-hl-handle {
+      position: absolute;
+      width: 3px;
+      background-color: var(--accent);
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .pdf-hl-handle::after {
+      content: '';
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background-color: var(--accent);
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .pdf-hl-handle-start::after { top: -5px; }
+    .pdf-hl-handle-end::after   { bottom: -5px; }
+
+    /* Book typography */
+    .reader-prose {
+      font-family: var(--reader-font);
+      line-height: 1.85;
+      color: var(--text-primary);
+    }
+    .reader-prose h1 {
+      font-family: 'Inter', -apple-system, sans-serif;
+      font-size: 1.45em;
+      font-weight: 600;
+      margin: 0 0 0.85em 0;
+      line-height: 1.3;
+    }
+    .reader-prose h2 {
+      font-family: 'Inter', -apple-system, sans-serif;
+      font-size: 1.2em;
+      font-weight: 600;
+      margin: 1.2em 0 0.5em 0;
+    }
+    .reader-prose p { margin-bottom: 1.15em; }
+    .reader-prose blockquote {
+      border-left: 3px solid var(--accent);
+      padding: 0.25rem 0 0.25rem 1rem;
+      margin: 1.25rem 0;
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    /* Aligned PDF.js text layer */
+    .pdf-text-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      line-height: 1.0;
+      text-size-adjust: none;
+      forced-color-adjust: none;
+      z-index: 2;
+    }
+    .pdf-text-layer span,
+    .pdf-text-layer br {
+      color: transparent;
+      position: absolute;
+      white-space: pre;
+      cursor: text;
+      transform-origin: 0% 0%;
+    }
+    .pdf-text-layer ::selection { background: rgba(44, 82, 68, 0.32); }
+    [data-theme="dark"] .pdf-text-layer ::selection { background: rgba(121, 171, 152, 0.42); }
+
+    /* Hideable reader chrome */
+    .reader-header-hidden { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+    .reader-footer-hidden { transform: translateY(100%); opacity: 0; pointer-events: none; }
+
+    /* iPhone-safe reading stage & hairline progress bar */
+    #reader-stage {
+      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+    }
+    #reader-footer {
+      padding-bottom: calc(6px + env(safe-area-inset-bottom));
+      background-color: var(--bg-app);
+    }
+
+    /* Slide-out sidebar transition */
+    #sidebar-drawer {
+      transform: translateX(-100%);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    #sidebar-drawer.open { transform: translateX(0); }
+
+    .modal-backdrop {
+      background: rgba(15, 15, 13, 0.46);
+      backdrop-filter: blur(4px);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translate(-50%, 6px) scale(0.96); }
+      to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .floating-pop { animation: popIn 0.14s ease-out forwards; }
+
+    @keyframes fadeHint {
+      0% { opacity: 0; }
+      25% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    .tap-flash { animation: fadeHint 0.65s ease-out forwards; }
+
+    /* Soft horizontal scrollbar on Currently Reading row */
+    .no-scrollbar::-webkit-scrollbar { height: 5px; }
+    .no-scrollbar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+    /* Strictly 2 columns on mobile (< 640px), 3–4 cols on larger screens */
+    .folders-responsive-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    @media (min-width: 640px) {
+      .folders-responsive-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+      }
+    }
+    @media (min-width: 1024px) {
+      .folders-responsive-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+      }
+    }
+
+    [data-theme="dark"] #pdf-canvas { filter: invert(0.88) hue-rotate(180deg) brightness(0.95); }
+    [data-theme="sepia"] #pdf-canvas { filter: sepia(0.24) contrast(0.98); }
+  </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col" data-font="serif">
+
+  <!-- Hidden file picker -->
+  <input id="file-input" type="file" accept=".epub,.pdf" multiple class="hidden" onchange="handleFileSelect(event)" />
+
+  <!-- ======================================================================= -->
+  <!-- SLIDE-OUT SIDEBAR (Over BOTH Dashboard & Reader)                        -->
+  <!-- ======================================================================= -->
+  <div id="sidebar-backdrop" class="hidden fixed inset-0 z-40 modal-backdrop" onclick="closeSidebar()"></div>
+  <aside id="sidebar-drawer" class="fixed inset-y-0 left-0 z-50 w-[86vw] max-w-xs surface border-r border-theme shadow-2xl flex flex-col">
+    <!-- Sidebar Header -->
+    <div class="h-14 px-4 border-b border-theme flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-lg btn-primary flex items-center justify-center">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+          </svg>
+        </div>
+        <span class="font-semibold text-sm">Mango Read</span>
+      </div>
+      <div class="flex items-center gap-1.5 relative">
+        <button type="button" onclick="toggleSidebarAddMenu(event)" class="btn-primary rounded-lg px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1 cursor-pointer shadow-sm" title="Add Book, Folder, or Sample Book">
+          <span class="text-sm leading-none">+</span>
+          <span>Add</span>
+        </button>
+        <button type="button" onclick="closeSidebar()" class="p-1.5 rounded-lg hover:bg-black/5 text-sec text-xs cursor-pointer" title="Close sidebar">✕</button>
+
+        <!-- + Add Popover (Sole Home for Upload / New Folder / Sample Book) -->
+        <div id="sidebar-add-menu" class="hidden absolute top-10 right-8 z-50 w-48 surface border border-theme rounded-xl p-1.5 shadow-xl space-y-1">
+          <button type="button" onclick="closeSidebarAddMenu(); closeSidebar(); triggerUpload();" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium hover:bg-black/5 flex items-center gap-2.5 cursor-pointer">
+            <svg class="w-4 h-4 text-sec shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+            </svg>
+            <span>Upload PDF / EPUB</span>
+          </button>
+          <button type="button" onclick="closeSidebarAddMenu(); closeSidebar(); openFolderModal();" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium hover:bg-black/5 flex items-center gap-2.5 cursor-pointer">
+            <svg class="w-4 h-4 text-sec shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10.5v6m3-3H9m4.06-7.19l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"/>
+            </svg>
+            <span>New Folder</span>
+          </button>
+          <div class="border-t border-theme my-1"></div>
+          <button type="button" onclick="closeSidebarAddMenu(); closeSidebar(); loadSampleBook();" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium hover:bg-black/5 flex items-center gap-2.5 cursor-pointer">
+            <svg class="w-4 h-4 text-sec shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+            </svg>
+            <span>Load Sample Book</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar Tab Switcher -->
+    <div class="px-3 pt-3 pb-2 border-b border-theme flex gap-1.5 shrink-0">
+      <button type="button" id="sb-tab-open" onclick="switchSidebarTab('open')" class="flex-1 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer btn-primary">
+        Open Books <span id="sb-open-count" class="opacity-80">(0)</span>
+      </button>
+      <button type="button" id="sb-tab-marks" onclick="switchSidebarTab('marks')" class="flex-1 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer btn-secondary">
+        Marks <span id="sb-marks-count" class="opacity-70">(0)</span>
+      </button>
+    </div>
+
+    <!-- Sidebar Body: Open Books Tabs -->
+    <div id="sb-panel-open" class="flex-1 overflow-y-auto p-3 space-y-2">
+      <button type="button" onclick="closeSidebar(); exitReaderToFolder();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium subtle hover:bg-black/5 flex items-center gap-2 cursor-pointer">
+        <svg class="w-4 h-4 text-sec" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75"/>
+        </svg>
+        <span>Dashboard / Library</span>
+      </button>
+
+      <div class="pt-2 pb-1 px-1 flex items-center justify-between">
+        <span class="text-[10px] font-semibold uppercase tracking-wider text-mut">Open Tabs</span>
+        <span class="text-[10px] text-mut">Stays open until closed</span>
+      </div>
+      <div id="sb-open-tabs-list" class="space-y-1.5"></div>
+    </div>
+
+    <!-- Sidebar Body: Marks Tab (All Highlights Sorted by Book) -->
+    <div id="sb-panel-marks" class="hidden flex-1 overflow-y-auto p-3 space-y-3">
+      <div class="flex items-center justify-between px-1">
+        <span class="text-[10px] font-semibold uppercase tracking-wider text-mut">All Highlights &amp; Notes</span>
+        <button type="button" onclick="exportAllMarksMarkdown()" class="btn-secondary rounded-lg px-2 py-1 text-[10px] font-medium cursor-pointer">Export .md</button>
+      </div>
+      <div id="sb-marks-list" class="space-y-4"></div>
+    </div>
+  </aside>
+
+  <!-- ======================================================================= -->
+  <!-- VIEW 1: ULTRA-CLEAN DASHBOARD                                           -->
+  <!-- ======================================================================= -->
+  <div id="view-dashboard" class="flex-1 flex flex-col overflow-hidden" style="display: flex;">
+    <header class="h-14 px-3 sm:px-6 border-b border-theme surface flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <button type="button" onclick="openSidebar()" class="p-2 -ml-1 rounded-lg hover:bg-black/5 text-sec cursor-pointer" title="Open sidebar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
+          </svg>
+        </button>
+        <h1 class="font-semibold text-base tracking-tight cursor-pointer" onclick="goHomeFolders()">Mango Read</h1>
+      </div>
+
+      <button type="button" onclick="openSyncModal()" class="p-2 rounded-lg hover:bg-black/5 text-sec cursor-pointer flex items-center gap-1.5" title="Google Sign-In / Sync">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+          <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8.7 12 .7 7.4.7 3.5 3.3 1.6 7.1l3.6 2.8C6.1 7.1 8.8 5 12 5z"/>
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+          <path fill="#FBBC05" d="M5.2 14.1c-.2-.7-.4-1.4-.4-2.1s.1-1.4.4-2.1L1.6 7.1C.6 9.1 0 11.5 0 12s.6 2.9 1.6 4.9l3.6-2.8z"/>
+          <path fill="#34A853" d="M12 23.3c3.2 0 6-1.1 8-2.9l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.2 0-5.9-2.1-6.8-5l-3.6 2.8C3.5 20.7 7.4 23.3 12 23.3z"/>
+        </svg>
+      </button>
+    </header>
+
+    <main class="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
+      <div class="max-w-5xl mx-auto space-y-8">
+
+        <!-- 1. CURRENTLY READING HORIZONTAL SHELF (with progress bar + %) -->
+        <section id="section-currently-reading" class="space-y-3">
+          <div class="px-0.5">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-mut">Currently Reading</h2>
+          </div>
+
+          <div id="currently-reading-row" class="flex gap-3.5 sm:gap-4 overflow-x-auto pb-2 no-scrollbar"></div>
+          <div id="currently-reading-empty" class="hidden surface border border-dashed border-theme rounded-2xl p-4 text-xs text-mut">
+            Nothing here yet. Tap the sidebar menu (<strong>☰ → + Add</strong>) to add a book or load the sample book.
+          </div>
+        </section>
+
+        <!-- 2. FOLDERS GRID (2 cols on mobile, 3-4 cols on larger screens) -->
+        <section class="space-y-3">
+          <div class="px-0.5 flex items-center justify-between gap-2">
+            <div>
+              <div id="dash-breadcrumb" class="flex items-center flex-wrap gap-1.5 text-xs text-mut mb-0.5"></div>
+              <h2 id="dash-heading" class="text-base sm:text-lg font-semibold tracking-tight">Folders</h2>
+            </div>
+            <button type="button" id="btn-back-folders" onclick="goBackOneFolder()" class="hidden btn-secondary rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer flex items-center gap-1">
+              <span>‹ Back</span>
+            </button>
+          </div>
+
+          <div id="folders-grid" class="folders-responsive-grid"></div>
+        </section>
+
+        <!-- BOOKS IN ACTIVE FOLDER -->
+        <section id="section-folder-books" class="hidden space-y-3">
+          <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-mut">Books</h3>
+            <span id="folder-book-count" class="text-xs text-mut font-medium">0 books</span>
+          </div>
+          <div id="books-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+          <div id="folder-empty-state" class="hidden text-center py-10 px-4 text-xs text-mut border border-dashed border-theme rounded-2xl">
+            No books in this folder yet. Use <strong>☰ → + Add</strong> in the sidebar to upload a PDF/EPUB or load the sample book.
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- VIEW 2: GOSPEL LIBRARY-STYLE READER                                     -->
+  <!-- ======================================================================= -->
+  <div id="view-reader" class="hidden flex-1 flex flex-col overflow-hidden relative" style="display: none;">
+
+    <!-- Minimalist Top Bar: Sidebar + Back | Centered Chapter Title | 3-Dot Menu -->
+    <header id="reader-header" class="h-12 px-2 sm:px-4 border-b border-theme surface flex items-center justify-between shrink-0 z-30 transition-all duration-200 absolute top-0 inset-x-0">
+      <div class="flex items-center gap-0.5 shrink-0">
+        <button type="button" onclick="openSidebar()" class="p-2 rounded-lg hover:bg-black/5 text-sec cursor-pointer" title="Open sidebar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
+          </svg>
+        </button>
+        <button type="button" onclick="exitReaderToFolder()" class="p-2 rounded-lg hover:bg-black/5 text-sec cursor-pointer" title="Back to folder">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Centered Clickable Chapter/Section Title -->
+      <button type="button" onclick="toggleChapterDropdown(event)" class="flex items-center gap-1.5 px-3 py-1 rounded-lg hover:bg-black/5 max-w-[62%] transition cursor-pointer">
+        <span id="reader-chapter-title" class="text-sm font-semibold truncate">Chapter 1</span>
+        <svg id="chapter-caret" class="w-3.5 h-3.5 text-mut shrink-0 transition-transform duration-150" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
+        </svg>
+      </button>
+
+      <!-- Three-Dot (⋮) Overflow Menu Trigger -->
+      <button type="button" onclick="toggleOverflowMenu(event)" class="p-2 rounded-lg hover:bg-black/5 text-sec shrink-0 cursor-pointer" title="Reader settings">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+          <circle cx="12" cy="5" r="1.8" />
+          <circle cx="12" cy="12" r="1.8" />
+          <circle cx="12" cy="19" r="1.8" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- 1. STRICT HIERARCHY-ONLY DROPDOWN MENU -->
+    <div id="chapter-dropdown" class="hidden fixed top-12 left-1/2 -translate-x-1/2 z-40 w-[92vw] max-w-sm surface border border-theme rounded-2xl overflow-hidden flex flex-col max-h-[75vh]" style="box-shadow: var(--shadow-pop);">
+      <div id="dd-hierarchy-list" class="overflow-y-auto p-3 space-y-1"></div>
+    </div>
+
+    <!-- 2. THREE-DOT (⋮) OVERFLOW MENU -->
+    <div id="overflow-menu" class="hidden fixed top-12 right-3 sm:right-5 z-40 w-[90vw] max-w-xs surface border border-theme rounded-2xl overflow-hidden flex flex-col max-h-[84vh]" style="box-shadow: var(--shadow-pop);">
+      <div class="p-4 space-y-3.5 text-xs overflow-y-auto">
+        <!-- Currently Reading Toggle -->
+        <button type="button" id="btn-currently-reading" onclick="toggleCurrentlyReading()" class="w-full btn-secondary rounded-xl px-3 py-2 font-semibold flex items-center justify-between cursor-pointer">
+          <span>Currently reading</span>
+          <span id="cr-status-pill" class="text-[10px] px-2 py-0.5 rounded-full subtle text-mut">Off</span>
+        </button>
+
+        <!-- Theme Selector -->
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-sec font-medium">Theme</span>
+          <div class="flex items-center border border-theme rounded-lg p-0.5 surface">
+            <button type="button" onclick="setTheme('light')" data-theme-btn="light" class="px-2.5 py-1 rounded-md transition font-medium cursor-pointer">Light</button>
+            <button type="button" onclick="setTheme('sepia')" data-theme-btn="sepia" class="px-2.5 py-1 rounded-md transition font-medium cursor-pointer">Sepia</button>
+            <button type="button" onclick="setTheme('dark')"  data-theme-btn="dark"  class="px-2.5 py-1 rounded-md transition font-medium cursor-pointer">Dark</button>
+          </div>
+        </div>
+
+        <!-- Font Selector (4 offline-friendly choices) -->
+        <div class="space-y-1.5">
+          <span class="text-sec font-medium block">Font</span>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" onclick="setFont('serif')"   data-font-btn="serif"   class="btn-secondary rounded-lg px-2.5 py-1.5 font-medium cursor-pointer" style="font-family: Georgia, serif;">Serif</button>
+            <button type="button" onclick="setFont('sans')"    data-font-btn="sans"    class="btn-secondary rounded-lg px-2.5 py-1.5 font-medium cursor-pointer" style="font-family: system-ui, sans-serif;">Sans</button>
+            <button type="button" onclick="setFont('bookish')" data-font-btn="bookish" class="btn-secondary rounded-lg px-2.5 py-1.5 font-medium cursor-pointer" style="font-family: Palatino, Georgia, serif;">Bookish</button>
+            <button type="button" onclick="setFont('mono')"    data-font-btn="mono"    class="btn-secondary rounded-lg px-2.5 py-1.5 font-medium cursor-pointer" style="font-family: ui-monospace, monospace;">Mono</button>
+          </div>
+        </div>
+
+        <!-- Text Size -->
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-sec font-medium" id="ov-scale-name">Text Size</span>
+          <div class="flex items-center border border-theme rounded-lg overflow-hidden surface">
+            <button type="button" onclick="adjustScale(-1)" class="px-3 py-1 hover:bg-black/5 font-semibold cursor-pointer">A−</button>
+            <span id="ov-scale-label" class="px-2.5 py-1 text-mut border-x border-theme tabular-nums">18px</span>
+            <button type="button" onclick="adjustScale(1)" class="px-3 py-1 hover:bg-black/5 font-semibold cursor-pointer">A+</button>
+          </div>
+        </div>
+
+        <!-- PDF View Mode & Reflow Fidelity Audit -->
+        <div id="ov-pdf-mode-row" class="hidden pt-2 border-t border-theme space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sec font-medium">PDF View Mode</span>
+            <div class="flex items-center border border-theme rounded-lg p-0.5 surface">
+              <button type="button" onclick="setPdfMode(false)" id="btn-mode-original" class="px-2 py-1 rounded-md transition font-medium cursor-pointer">Original</button>
+              <button type="button" onclick="setPdfMode(true)"  id="btn-mode-reflow"   class="px-2 py-1 rounded-md transition font-medium cursor-pointer">Smart Reflow</button>
+            </div>
+          </div>
+          <div id="ov-audit-panel" class="p-3 rounded-xl border border-theme subtle space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-[11px] uppercase tracking-wide text-sec">Reflow Fidelity Audit</span>
+              <span id="audit-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-black/10 text-sec">—</span>
+            </div>
+            <div id="audit-metrics" class="text-[11px] text-sec space-y-1 leading-relaxed">
+              Switch to <strong>Smart Reflow</strong> to audit this page's text extraction against the original PDF.
+            </div>
+          </div>
+        </div>
+
+        <!-- Highlights / Export -->
+        <div class="flex items-center gap-2 pt-2 border-t border-theme">
+          <button type="button" onclick="closeAllReaderMenus(); openSidebar('marks');" class="flex-1 btn-secondary rounded-lg px-3 py-2 font-medium flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>Marks</span>
+            <span id="ov-hl-count" class="text-[10px] px-1.5 py-0.5 rounded-full subtle">0</span>
+          </button>
+          <button type="button" onclick="exportBookHighlightsMarkdown()" class="btn-secondary rounded-lg px-3 py-2 font-medium cursor-pointer">
+            Export .md
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shared Backdrop for Reader Menus -->
+    <div id="menu-backdrop" class="hidden fixed inset-0 z-30" onclick="closeAllReaderMenus()"></div>
+
+    <!-- Tap-to-Turn Reading Stage (iPhone-safe bottom padding) -->
+    <div id="reader-stage" class="flex-1 overflow-y-auto pt-14 px-4 sm:px-8 select-text cursor-pointer" onclick="handleStageTap(event)">
+      <div id="tap-feedback" class="pointer-events-none hidden fixed bottom-10 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full surface border border-theme text-[11px] font-medium text-sec shadow-sm z-20"></div>
+
+      <!-- Adjust Selection Banner (Shown only during non-destructive re-selection) -->
+      <div id="adjust-selection-banner" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-40 surface border border-theme rounded-full px-3.5 py-1.5 shadow-lg flex items-center gap-2 text-[11px]">
+        <span class="font-medium">Drag to select new text (note kept)</span>
+        <button type="button" onclick="saveAdjustedSelection()" class="btn-primary rounded-full px-2.5 py-0.5 font-semibold cursor-pointer">Save Selection</button>
+        <button type="button" onclick="cancelAdjustSelection()" class="text-mut hover:text-primary px-1 cursor-pointer">Cancel</button>
+      </div>
+
+      <!-- EPUB / Sample Book View -->
+      <article id="epub-stage" class="hidden max-w-2xl mx-auto min-h-[76vh] pt-4">
+        <div id="epub-content" class="reader-prose"></div>
+      </article>
+
+      <!-- PDF Original Page View -->
+      <div id="pdf-stage" class="hidden flex flex-col items-center min-h-[76vh] pt-2">
+        <div id="pdf-container" class="w-full max-w-4xl flex justify-center">
+          <div id="pdf-page-wrapper" class="relative shadow-lg rounded-sm overflow-hidden bg-white">
+            <canvas id="pdf-canvas" class="block"></canvas>
+            <div id="pdf-highlight-layer" class="absolute inset-0 pointer-events-none" style="z-index: 3;"></div>
+            <div id="pdf-text-layer" class="pdf-text-layer"></div>
+          </div>
+        </div>
+        <div id="pdf-loading" class="hidden mt-12 text-xs text-mut">Rendering page…</div>
+      </div>
+
+      <!-- PDF Smart Reflow View -->
+      <article id="pdf-reflow-stage" class="hidden max-w-2xl mx-auto min-h-[76vh] pt-4 space-y-4">
+        <div id="reflow-warning-banner" class="hidden p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span id="reflow-warning-text"></span>
+          <button type="button" onclick="setPdfMode(false)" class="btn-secondary px-2.5 py-1 rounded-lg font-medium shrink-0 cursor-pointer">Compare Original</button>
+        </div>
+        <div id="pdf-reflow-content" class="reader-prose"></div>
+      </article>
+    </div>
+
+    <!-- Ultra-Thin iPhone-Safe Bottom Hairline Progress Bar -->
+    <footer id="reader-footer" class="fixed bottom-0 inset-x-0 z-20 px-4 pt-1 transition-all duration-200 pointer-events-none">
+      <div class="max-w-3xl mx-auto flex flex-col items-center gap-1">
+        <span id="reader-progress-caption" class="text-[10px] font-mono text-mut opacity-75 whitespace-nowrap tabular-nums">0%  •  1 / 1</span>
+        <div class="w-full h-[2px] rounded-full subtle overflow-hidden">
+          <div id="reader-progress-fill" class="h-full rounded-full transition-all duration-200" style="width: 0%; background-color: var(--accent);"></div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- FLOATING HIGHLIGHT CREATION BAR (When selecting new text)               -->
+  <!-- ======================================================================= -->
+  <div id="highlight-tooltip" class="hidden fixed z-50 surface border border-theme rounded-2xl px-3 py-2 flex flex-col gap-2 floating-pop" style="box-shadow: var(--shadow-pop);">
+    <div class="flex items-center gap-2">
+      <span class="text-[11px] font-medium text-mut pr-1">Highlight</span>
+      <button type="button" onmousedown="event.preventDefault()" onclick="applyPendingHighlight('yellow')" class="w-6 h-6 rounded-full bg-yellow-300 hover:scale-110 transition ring-1 ring-black/15 cursor-pointer" title="Yellow"></button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="applyPendingHighlight('green')"  class="w-6 h-6 rounded-full bg-green-300 hover:scale-110 transition ring-1 ring-black/15 cursor-pointer" title="Green"></button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="applyPendingHighlight('blue')"   class="w-6 h-6 rounded-full bg-blue-300 hover:scale-110 transition ring-1 ring-black/15 cursor-pointer" title="Blue"></button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="applyPendingHighlight('pink')"   class="w-6 h-6 rounded-full bg-pink-300 hover:scale-110 transition ring-1 ring-black/15 cursor-pointer" title="Pink"></button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="hideHighlightTooltip()" class="text-mut hover:text-primary pl-1 text-xs cursor-pointer" title="Cancel">✕</button>
+    </div>
+    <input id="hl-note-input" type="text" placeholder="Optional note…" class="text-[11px] px-2.5 py-1 rounded-lg border border-theme bg-transparent outline-none w-56" />
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- NON-DESTRUCTIVE CLICK-TO-EDIT HIGHLIGHT POPOVER                         -->
+  <!-- ======================================================================= -->
+  <div id="edit-highlight-popover" class="hidden fixed z-50 surface border border-theme rounded-2xl p-3.5 w-[90vw] max-w-xs space-y-2.5 floating-pop" style="box-shadow: var(--shadow-pop);">
+    <div class="flex items-start justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="setEditingHighlightColor('yellow')" data-edit-color="yellow" class="w-5 h-5 rounded-full bg-yellow-300 ring-1 ring-black/15 cursor-pointer" title="Yellow"></button>
+        <button type="button" onclick="setEditingHighlightColor('green')"  data-edit-color="green"  class="w-5 h-5 rounded-full bg-green-300 ring-1 ring-black/15 cursor-pointer" title="Green"></button>
+        <button type="button" onclick="setEditingHighlightColor('blue')"   data-edit-color="blue"   class="w-5 h-5 rounded-full bg-blue-300 ring-1 ring-black/15 cursor-pointer" title="Blue"></button>
+        <button type="button" onclick="setEditingHighlightColor('pink')"   data-edit-color="pink"   class="w-5 h-5 rounded-full bg-pink-300 ring-1 ring-black/15 cursor-pointer" title="Pink"></button>
+      </div>
+      <button type="button" onclick="deleteEditingHighlight()" class="p-1 -mr-1 -mt-1 rounded-lg hover:bg-rose-500/15 text-rose-600 text-xs font-bold leading-none cursor-pointer" title="Delete highlight">✕</button>
+    </div>
+
+    <textarea id="edit-hl-note" rows="2" placeholder="Add or edit note…" class="w-full text-xs px-2.5 py-1.5 rounded-lg border border-theme bg-transparent outline-none resize-none"></textarea>
+
+    <div class="flex items-center justify-between gap-2 pt-0.5">
+      <button type="button" onclick="enterAdjustSelectionMode()" class="btn-secondary rounded-lg px-2.5 py-1.5 text-[11px] font-medium cursor-pointer">Adjust Selection</button>
+      <div class="flex gap-1.5">
+        <button type="button" onclick="closeEditHighlightPopover()" class="btn-secondary rounded-lg px-2.5 py-1.5 text-[11px] font-medium cursor-pointer">Done</button>
+        <button type="button" onclick="saveEditingHighlight()" class="btn-primary rounded-lg px-3 py-1.5 text-[11px] font-semibold cursor-pointer">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL: NEW FOLDER / SUBFOLDER                                           -->
+  <!-- ======================================================================= -->
+  <div id="modal-folder" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="surface border border-theme rounded-2xl w-full max-w-sm p-5 shadow-2xl">
+      <h3 class="font-semibold text-base mb-1" id="folder-modal-title">Create New Folder</h3>
+      <p class="text-[11px] text-mut mb-3" id="folder-modal-sub">Top-level folder</p>
+      <input id="new-folder-name" type="text" placeholder="e.g., Philosophy, Talks, Essays" class="w-full px-3 py-2 text-sm rounded-xl border border-theme bg-transparent outline-none mb-4" onkeydown="if(event.key==='Enter') createFolder()" />
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeFolderModal()" class="btn-secondary px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">Cancel</button>
+        <button type="button" onclick="createFolder()" class="btn-primary px-4 py-1.5 rounded-lg text-xs font-medium cursor-pointer">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL: GOOGLE SIGN-IN / SUPABASE SYNC                                   -->
+  <!-- ======================================================================= -->
+  <div id="modal-sync" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="surface border border-theme rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-theme flex items-center justify-between">
+        <div>
+          <h3 class="font-semibold text-base">Google Sign-In &amp; Supabase Sync</h3>
+          <p class="text-xs text-mut mt-0.5">Optional backend for syncing books &amp; highlights across devices</p>
+        </div>
+        <button type="button" onclick="closeSyncModal()" class="p-1.5 rounded-lg hover:bg-black/5 text-sec cursor-pointer">✕</button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-4 text-sm">
+        <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs leading-relaxed">
+          <strong>Local-first ready:</strong> Mango Read works right now without an account. To sync across devices with Google OAuth, create a free Supabase project, run the SQL below, and paste your URL &amp; Anon Key here.
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium mb-1">Supabase Project URL</label>
+            <input id="supabase-url" type="url" placeholder="https://your-project.supabase.co" class="w-full px-3 py-2 text-xs rounded-xl border border-theme bg-transparent outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Supabase Anon Public Key</label>
+            <input id="supabase-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3 py-2 text-xs rounded-xl border border-theme bg-transparent outline-none" />
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold">Ready-to-paste Supabase SQL Schema</label>
+            <button type="button" onclick="copySupabaseSQL()" class="btn-secondary text-[11px] font-medium px-2.5 py-1 rounded-lg cursor-pointer">Copy SQL</button>
+          </div>
+          <pre id="supabase-sql" class="p-3.5 rounded-xl border border-theme bg-black/5 text-[11px] font-mono overflow-x-auto leading-relaxed">create table public.folders (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users not null,
+  parent_id uuid references public.folders(id) on delete cascade,
+  name text not null,
+  created_at timestamptz default now()
+);
+
+create table public.books (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users not null,
+  folder_id uuid references public.folders(id) on delete set null,
+  title text not null,
+  author text,
+  file_type text check (file_type in ('epub', 'pdf')) not null,
+  storage_path text not null,
+  is_currently_reading boolean default false,
+  progress numeric default 0,
+  created_at timestamptz default now()
+);
+
+create table public.highlights (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users not null,
+  book_id uuid references public.books(id) on delete cascade not null,
+  quote text not null,
+  note text,
+  color text default 'yellow',
+  chapter_index int,
+  page_number int,
+  norm_rects jsonb,
+  created_at timestamptz default now()
+);
+
+alter table public.folders enable row level security;
+alter table public.books enable row level security;
+alter table public.highlights enable row level security;
+
+create policy "Users manage own folders" on public.folders for all using (auth.uid() = user_id);
+create policy "Users manage own books" on public.books for all using (auth.uid() = user_id);
+create policy "Users manage own highlights" on public.highlights for all using (auth.uid() = user_id);</pre>
+        </div>
+      </div>
+      <div class="px-6 py-3.5 border-t border-theme flex justify-end gap-2">
+        <button type="button" onclick="closeSyncModal()" class="btn-secondary px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer">Close</button>
+        <button type="button" onclick="saveSupabaseConfig()" class="btn-primary px-4 py-2 rounded-xl text-xs font-medium cursor-pointer">Save Config</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-12 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl surface border border-theme shadow-xl text-xs font-medium"></div>
+
+  <script>
+    // =========================================================================
+    // Storage Layer: Dexie.js (IndexedDB) with seamless In-Memory Fallback
+    // =========================================================================
+    let dexieDb = null;
+
+    async function initDatabase() {
+      try {
+        if (typeof window.Dexie !== 'undefined') {
+          const db = new window.Dexie('MangoReadDB_v1');
+          db.version(1).stores({
+            folders: 'id, parentId',
+            books: 'id, folderId',
+            highlights: 'id, bookId'
+          });
+          await db.open();
+          dexieDb = db;
+          return true;
+        }
+      } catch (err) {
+        dexieDb = null;
+      }
+      return false;
+    }
+
+    async function dbPut(storeName, value) {
+      if (!dexieDb) return;
+      try { await dexieDb[storeName].put(value); } catch (e) {}
+    }
+
+    async function dbDelete(storeName, key) {
+      if (!dexieDb) return;
+      try { await dexieDb[storeName].delete(key); } catch (e) {}
+    }
+
+    async function dbGetAll(storeName) {
+      if (!dexieDb) return [];
+      try { return await dexieDb[storeName].toArray(); } catch (e) { return []; }
+    }
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    const DEFAULT_FOLDERS = [
+      { id: 1, name: 'Reading List', parentId: null },
+      { id: 2, name: 'Study', parentId: null },
+      { id: 3, name: 'General', parentId: null }
+    ];
+
+    const COVER_PALETTES = [
+      { bg: '#2c5244', text: '#f6f3ea' },
+      { bg: '#4a3f35', text: '#faf4e6' },
+      { bg: '#32485c', text: '#eef4f8' },
+      { bg: '#614149', text: '#f9f1f3' },
+      { bg: '#4a5240', text: '#f4f6ee' }
+    ];
+
+    const state = {
+      folders: [...DEFAULT_FOLDERS],
+      books: [],
+      highlights: [],
+      openBookIds: [], // Separate from Currently Reading; persists until user clicks ×
+      nextId: 100,
+
+      activeFolderId: null,
+      activeBook: null,
+
+      // EPUB / Sample paginated state
+      chapters: [],
+      chapterIdx: 0,
+      pageIdx: 0,
+
+      // PDF state
+      pdfDoc: null,
+      pdfPage: 1,
+      pdfOutline: [],
+      pdfReflow: false,
+      pdfRenderTask: null,
+      pdfResizeTimer: null,
+      lastAudit: null,
+
+      // Preferences
+      theme: 'light',
+      font: 'serif',
+      fontSize: 18,
+      chromeVisible: true,
+
+      // Highlights & non-destructive editing
+      pendingHighlight: null,
+      editingHighlightId: null,
+      editingHighlightColor: 'yellow',
+      adjustingHighlightId: null,
+      pendingAdjustedSelection: null
+    };
+
+    function safeGet(key, fallback) {
+      try { const v = localStorage.getItem(key); return v !== null ? v : fallback; }
+      catch (e) { return fallback; }
+    }
+    function safeSet(key, val) {
+      try { localStorage.setItem(key, val); } catch (e) {}
+    }
+
+    function getFolderPath(folderId) {
+      const path = [];
+      let curr = state.folders.find(f => f.id === folderId);
+      let guard = 0;
+      while (curr && guard++ < 20) {
+        path.unshift(curr);
+        curr = curr.parentId ? state.folders.find(f => f.id === curr.parentId) : null;
+      }
+      return path;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showView(view) {
+      const dash = document.getElementById('view-dashboard');
+      const reader = document.getElementById('view-reader');
+      if (view === 'reader') {
+        dash.classList.add('hidden');
+        dash.style.display = 'none';
+        reader.classList.remove('hidden');
+        reader.style.display = 'flex';
+      } else {
+        reader.classList.add('hidden');
+        reader.style.display = 'none';
+        dash.classList.remove('hidden');
+        dash.style.display = 'flex';
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function flashTapHint(text) {
+      const el = document.getElementById('tap-feedback');
+      el.textContent = text;
+      el.classList.remove('hidden', 'tap-flash');
+      void el.offsetWidth;
+      el.classList.add('tap-flash');
+    }
+
+    // =========================================================================
+    // Initialization
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+      } catch (e) {}
+
+      setTheme(safeGet('folio_theme', 'light'), false);
+      setFont(safeGet('folio_font', 'serif'), false);
+      document.getElementById('supabase-url').value = safeGet('folio_supabase_url', '');
+      document.getElementById('supabase-key').value = safeGet('folio_supabase_key', '');
+
+      try {
+        const savedTabs = JSON.parse(safeGet('folio_open_tabs', '[]'));
+        if (Array.isArray(savedTabs)) state.openBookIds = savedTabs;
+      } catch (e) {}
+
+      const ok = await initDatabase();
+      if (ok) {
+        const [folders, books, highlights] = await Promise.all([
+          dbGetAll('folders'),
+          dbGetAll('books'),
+          dbGetAll('highlights')
+        ]);
+        if (folders.length > 0) state.folders = folders;
+        else { for (const f of DEFAULT_FOLDERS) await dbPut('folders', f); }
+        state.books = books;
+        state.highlights = highlights;
+        state.openBookIds = state.openBookIds.filter(id => state.books.some(b => b.id === id));
+        const maxId = Math.max(
+          100,
+          ...state.folders.map(x => x.id || 0),
+          ...state.books.map(x => x.id || 0),
+          ...state.highlights.map(x => x.id || 0)
+        );
+        state.nextId = maxId + 1;
+      }
+
+      renderDashboard();
+      renderSidebar();
+      setupHighlightSelection();
+
+      window.addEventListener('resize', () => {
+        if (state.activeBook && state.activeBook.fileType === 'pdf' && state.pdfDoc && !state.pdfReflow) {
+          clearTimeout(state.pdfResizeTimer);
+          state.pdfResizeTimer = setTimeout(() => renderPdfPage(), 180);
+        }
+      });
+    });
+
+    // =========================================================================
+    // Theme, Font & Text Size
+    // =========================================================================
+    function setTheme(theme, notify = true) {
+      state.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      safeSet('folio_theme', theme);
+      document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+        const active = btn.getAttribute('data-theme-btn') === theme;
+        btn.classList.toggle('btn-primary', active);
+        btn.classList.toggle('opacity-70', !active);
+      });
+      if (notify) showToast(`Theme: ${theme.charAt(0).toUpperCase() + theme.slice(1)}`);
+    }
+
+    function setFont(font, notify = true) {
+      state.font = font;
+      document.body.setAttribute('data-font', font);
+      safeSet('folio_font', font);
+      document.querySelectorAll('[data-font-btn]').forEach(btn => {
+        const active = btn.getAttribute('data-font-btn') === font;
+        btn.classList.toggle('btn-primary', active);
+        btn.classList.toggle('btn-secondary', !active);
+      });
+      if (notify) showToast(`Font: ${font.charAt(0).toUpperCase() + font.slice(1)}`);
+    }
+
+    function adjustScale(dir) {
+      if (!state.activeBook) return;
+      state.fontSize = Math.min(28, Math.max(13, state.fontSize + dir * 2));
+      document.getElementById('ov-scale-label').textContent = `${state.fontSize}px`;
+      if (state.activeBook.fileType === 'pdf' && state.pdfReflow) {
+        renderSmartReflow(state.pdfPage);
+      } else if (state.activeBook.fileType !== 'pdf') {
+        renderEpubPage();
+      }
+    }
+
+    // =========================================================================
+    // Slide-Out Sidebar (Open Books Tabs + Marks Tab + '+' Add Menu)
+    // =========================================================================
+    function openSidebar(tab) {
+      if (tab) switchSidebarTab(tab);
+      renderSidebar();
+      document.getElementById('sidebar-backdrop').classList.remove('hidden');
+      document.getElementById('sidebar-drawer').classList.add('open');
+    }
+
+    function closeSidebar() {
+      closeSidebarAddMenu();
+      document.getElementById('sidebar-drawer').classList.remove('open');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    }
+
+    function toggleSidebarAddMenu(e) {
+      e.stopPropagation();
+      document.getElementById('sidebar-add-menu').classList.toggle('hidden');
+    }
+
+    function closeSidebarAddMenu() {
+      document.getElementById('sidebar-add-menu').classList.add('hidden');
+    }
+
+    function switchSidebarTab(tab) {
+      const isOpen = tab === 'open';
+      document.getElementById('sb-panel-open').classList.toggle('hidden', !isOpen);
+      document.getElementById('sb-panel-marks').classList.toggle('hidden', isOpen);
+      document.getElementById('sb-tab-open').className = `flex-1 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${isOpen ? 'btn-primary' : 'btn-secondary'}`;
+      document.getElementById('sb-tab-marks').className = `flex-1 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${!isOpen ? 'btn-primary' : 'btn-secondary'}`;
+      renderSidebar();
+    }
+
+    function addBookTab(bookId) {
+      if (!state.openBookIds.includes(bookId)) {
+        state.openBookIds.push(bookId);
+        safeSet('folio_open_tabs', JSON.stringify(state.openBookIds));
+      }
+    }
+
+    function closeBookTab(e, bookId) {
+      e.stopPropagation();
+      state.openBookIds = state.openBookIds.filter(id => id !== bookId);
+      safeSet('folio_open_tabs', JSON.stringify(state.openBookIds));
+      renderSidebar();
+      showToast('Closed tab');
+    }
+
+    function renderSidebar() {
+      document.getElementById('sb-open-count').textContent = `(${state.openBookIds.length})`;
+      document.getElementById('sb-marks-count').textContent = `(${state.highlights.length})`;
+
+      const tabsEl = document.getElementById('sb-open-tabs-list');
+      if (state.openBookIds.length === 0) {
+        tabsEl.innerHTML = `<p class="text-xs text-mut px-2 py-6 text-center">No open book tabs yet. Open any book to keep it here until you close it.</p>`;
+      } else {
+        tabsEl.innerHTML = state.openBookIds.map(id => {
+          const b = state.books.find(x => x.id === id);
+          if (!b) return '';
+          const isActive = state.activeBook && state.activeBook.id === b.id;
+          return `
+            <div onclick="closeSidebar(); openBook(${b.id});"
+                 class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition cursor-pointer ${isActive ? 'btn-primary' : 'surface border-theme hover:bg-black/5'}">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold truncate">${escapeHtml(b.title)}</div>
+                <div class="text-[10px] opacity-70 uppercase">${escapeHtml(b.fileType)}</div>
+              </div>
+              <button type="button" onclick="closeBookTab(event, ${b.id})" class="p-1 rounded-md hover:bg-black/15 text-xs leading-none shrink-0 cursor-pointer" title="Close tab">✕</button>
+            </div>`;
+        }).join('');
+      }
+
+      const marksEl = document.getElementById('sb-marks-list');
+      if (state.highlights.length === 0) {
+        marksEl.innerHTML = `<p class="text-xs text-mut px-2 py-6 text-center">No highlights yet. Select text while reading to save a mark.</p>`;
+      } else {
+        const groups = {};
+        state.highlights.forEach(h => {
+          if (!groups[h.bookId]) groups[h.bookId] = [];
+          groups[h.bookId].push(h);
+        });
+        marksEl.innerHTML = Object.keys(groups).map(bookIdStr => {
+          const bookId = Number(bookIdStr);
+          const book = state.books.find(b => b.id === bookId);
+          const bookTitle = book ? book.title : 'Untitled Book';
+          const items = groups[bookIdStr];
+          return `
+            <div class="space-y-2">
+              <div class="text-xs font-semibold px-1 truncate">${escapeHtml(bookTitle)} <span class="text-mut font-normal">(${items.length})</span></div>
+              <div class="space-y-1.5">
+                ${items.map(h => {
+                  const loc = h.pageNumber ? `Page ${h.pageNumber}` : `Chapter ${(h.chapterIndex ?? 0) + 1}`;
+                  const noteHtml = h.note ? `<p class="text-[11px] text-sec italic pt-1 border-t border-theme">${escapeHtml(h.note)}</p>` : '';
+                  return `
+                    <div onclick="jumpFromMarks(${bookId}, ${h.pageNumber ?? 'null'}, ${h.chapterIndex ?? 'null'})"
+                         class="p-2.5 rounded-xl border border-theme subtle space-y-1 cursor-pointer hover:shadow-sm transition">
+                      <div class="flex items-center justify-between text-[10px] text-mut">
+                        <span class="font-semibold uppercase">${loc}</span>
+                        <span class="w-2.5 h-2.5 rounded-full hl-${h.color} ring-1 ring-black/15"></span>
+                      </div>
+                      <p class="text-xs leading-relaxed">“${escapeHtml(h.quote)}”</p>
+                      ${noteHtml}
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>`;
+        }).join('');
+      }
+    }
+
+    async function jumpFromMarks(bookId, pageNumber, chapterIndex) {
+      closeSidebar();
+      await openBook(bookId);
+      if (pageNumber !== null && state.activeBook?.fileType === 'pdf') {
+        jumpToPdfPage(pageNumber);
+      } else if (chapterIndex !== null) {
+        jumpToChapter(chapterIndex);
+      }
+    }
+
+    // =========================================================================
+    // Dashboard: Currently Reading (with progress %) & 2-Col Mobile Folders Grid
+    // =========================================================================
+    function generateFallbackCoverHtml(book) {
+      const palette = COVER_PALETTES[Math.abs(book.id || 0) % COVER_PALETTES.length];
+      return `
+        <div class="w-full h-full flex flex-col justify-between p-3" style="background:${palette.bg}; color:${palette.text};">
+          <span class="text-[9px] font-bold uppercase tracking-widest opacity-70">${escapeHtml(book.fileType || 'BOOK')}</span>
+          <div class="space-y-1">
+            <div class="font-semibold text-xs leading-snug line-clamp-3" style="font-family: Georgia, serif;">${escapeHtml(book.title)}</div>
+            <div class="text-[10px] opacity-75 truncate">${escapeHtml(book.author || '')}</div>
+          </div>
+        </div>`;
+    }
+
+    async function generatePdfCoverDataUrl(blob) {
+      try {
+        if (typeof window.pdfjsLib === 'undefined') return null;
+        const buf = await blob.arrayBuffer();
+        const doc = await window.pdfjsLib.getDocument({ data: buf }).promise;
+        const page = await doc.getPage(1);
+        const vp = page.getViewport({ scale: 0.45 });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.floor(vp.width));
+        canvas.height = Math.max(1, Math.floor(vp.height));
+        const ctx = canvas.getContext('2d');
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        return canvas.toDataURL('image/jpeg', 0.78);
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function renderCurrentlyReadingRow() {
+      const row = document.getElementById('currently-reading-row');
+      const empty = document.getElementById('currently-reading-empty');
+      const reading = state.books.filter(b => Boolean(b.isCurrentlyReading));
+
+      if (reading.length === 0) {
+        row.innerHTML = '';
+        row.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      row.classList.remove('hidden');
+      row.innerHTML = reading.map(b => {
+        const pct = Math.max(0, Math.min(100, Math.round(Number(b.progressPct) || 0)));
+        const cover = b.coverDataUrl
+          ? `<img src="${b.coverDataUrl}" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover" />`
+          : generateFallbackCoverHtml(b);
+        return `
+          <button type="button" onclick="openBook(${b.id})" class="w-28 sm:w-36 shrink-0 text-left group cursor-pointer focus:outline-none">
+            <div class="aspect-[2/3] w-full rounded-xl overflow-hidden border border-theme shadow-sm group-hover:shadow-md group-hover:-translate-y-0.5 transition">
+              ${cover}
+            </div>
+            <div class="mt-2 text-xs font-semibold leading-snug line-clamp-2">${escapeHtml(b.title)}</div>
+            <div class="mt-1.5 flex items-center gap-1.5">
+              <div class="flex-1 h-[3px] rounded-full subtle overflow-hidden">
+                <div class="h-full rounded-full" style="width:${pct}%; background-color: var(--accent);"></div>
+              </div>
+              <span class="text-[10px] font-mono text-mut tabular-nums shrink-0">${pct}%</span>
+            </div>
+          </button>`;
+      }).join('');
+    }
+
+    async function toggleCurrentlyReading() {
+      if (!state.activeBook) return;
+      state.activeBook.isCurrentlyReading = !state.activeBook.isCurrentlyReading;
+      await dbPut('books', state.activeBook);
+      updateOverflowMeta();
+      renderCurrentlyReadingRow();
+      showToast(state.activeBook.isCurrentlyReading
+        ? 'Added to Currently Reading'
+        : 'Removed from Currently Reading');
+    }
+
+    function goHomeFolders() {
+      state.activeFolderId = null;
+      renderDashboard();
+    }
+
+    function goBackOneFolder() {
+      if (state.activeFolderId === null) return;
+      const curr = state.folders.find(f => f.id === state.activeFolderId);
+      state.activeFolderId = curr && curr.parentId ? curr.parentId : null;
+      renderDashboard();
+    }
+
+    function openFolder(folderId) {
+      state.activeFolderId = folderId;
+      renderDashboard();
+    }
+
+    function openFolderModal() {
+      const input = document.getElementById('new-folder-name');
+      input.value = '';
+      const parent = state.activeFolderId !== null
+        ? state.folders.find(f => f.id === state.activeFolderId)
+        : null;
+      document.getElementById('folder-modal-title').textContent = parent ? 'Create Subfolder' : 'Create New Folder';
+      document.getElementById('folder-modal-sub').textContent = parent ? `Inside "${parent.name}"` : 'Top-level folder';
+      document.getElementById('modal-folder').classList.remove('hidden');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeFolderModal() {
+      document.getElementById('modal-folder').classList.add('hidden');
+    }
+
+    async function createFolder() {
+      const name = document.getElementById('new-folder-name').value.trim();
+      if (!name) return;
+      const folder = { id: state.nextId++, name, parentId: state.activeFolderId };
+      state.folders.push(folder);
+      await dbPut('folders', folder);
+      closeFolderModal();
+      renderDashboard();
+      showToast(`Created "${name}"`);
+    }
+
+    function renderDashboard() {
+      showView('dashboard');
+      renderCurrentlyReadingRow();
+
+      const heading = document.getElementById('dash-heading');
+      const bc = document.getElementById('dash-breadcrumb');
+      const secBooks = document.getElementById('section-folder-books');
+      const btnBack = document.getElementById('btn-back-folders');
+
+      const childFolders = state.folders.filter(f => (f.parentId ?? null) === state.activeFolderId);
+
+      if (state.activeFolderId === null) {
+        bc.innerHTML = '';
+        heading.textContent = 'Folders';
+        btnBack.classList.add('hidden');
+        secBooks.classList.add('hidden');
+      } else {
+        const path = getFolderPath(state.activeFolderId);
+        const current = path[path.length - 1] || { name: 'Folder' };
+        bc.innerHTML =
+          `<button type="button" onclick="goHomeFolders()" class="hover:underline font-medium cursor-pointer">Library</button>` +
+          path.map((f, i) => `
+            <span>›</span>
+            <button type="button" onclick="openFolder(${f.id})" class="cursor-pointer ${i === path.length - 1 ? 'font-semibold text-sec' : 'hover:underline'}">${escapeHtml(f.name)}</button>
+          `).join('');
+        heading.textContent = current.name;
+        btnBack.classList.remove('hidden');
+        secBooks.classList.remove('hidden');
+
+        const books = state.books.filter(b => b.folderId === state.activeFolderId);
+        document.getElementById('folder-book-count').textContent = `${books.length} book${books.length === 1 ? '' : 's'}`;
+        const grid = document.getElementById('books-grid');
+        const empty = document.getElementById('folder-empty-state');
+
+        if (books.length === 0) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+        } else {
+          empty.classList.add('hidden');
+          grid.innerHTML = books.map(b => {
+            const hlCount = state.highlights.filter(h => h.bookId === b.id).length;
+            const pct = Math.max(0, Math.min(100, Math.round(Number(b.progressPct) || 0)));
+            const badgeCls = b.fileType === 'pdf'
+              ? 'bg-rose-500/15 text-rose-700'
+              : 'bg-emerald-500/15 text-emerald-700';
+            return `
+              <div onclick="openBook(${b.id})" class="surface border border-theme rounded-2xl p-3.5 hover:shadow-md transition cursor-pointer flex gap-3 items-center" style="box-shadow: var(--shadow-card);">
+                <div class="w-12 aspect-[2/3] rounded-lg overflow-hidden border border-theme shrink-0">
+                  ${b.coverDataUrl ? `<img src="${b.coverDataUrl}" class="w-full h-full object-cover" />` : generateFallbackCoverHtml(b)}
+                </div>
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${badgeCls}">${escapeHtml(b.fileType)}</span>
+                    <span class="text-[10px] font-mono text-mut">${pct}%</span>
+                  </div>
+                  <h4 class="font-semibold text-sm leading-snug line-clamp-2">${escapeHtml(b.title)}</h4>
+                  <p class="text-[11px] text-mut">${hlCount} mark${hlCount === 1 ? '' : 's'}</p>
+                </div>
+              </div>`;
+          }).join('');
+        }
+      }
+
+      const fGrid = document.getElementById('folders-grid');
+      if (childFolders.length === 0 && state.activeFolderId !== null) {
+        fGrid.innerHTML = '';
+      } else {
+        fGrid.innerHTML = childFolders.map(f => {
+          const bookCount = state.books.filter(b => b.folderId === f.id).length;
+          const subCount = state.folders.filter(sf => sf.parentId === f.id).length;
+          const meta = subCount > 0
+            ? `${subCount} sub · ${bookCount} book${bookCount === 1 ? '' : 's'}`
+            : `${bookCount} book${bookCount === 1 ? '' : 's'}`;
+          return `
+            <button type="button" onclick="openFolder(${f.id})" class="text-left surface border border-theme rounded-2xl p-4 hover:shadow-md transition flex flex-col justify-between gap-3 cursor-pointer" style="box-shadow: var(--shadow-card);">
+              <div class="w-9 h-9 rounded-xl subtle flex items-center justify-center text-sec">
+                <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"/>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <h4 class="font-semibold text-sm sm:text-base truncate">${escapeHtml(f.name)}</h4>
+                <p class="text-[11px] text-mut mt-0.5 truncate">${meta}</p>
+              </div>
+            </button>`;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // File Upload & Sample Book
+    // =========================================================================
+    function triggerUpload() {
+      document.getElementById('file-input').click();
+    }
+
+    async function handleFileSelect(event) {
+      const files = Array.from(event.target.files || []);
+      const targetFolderId = state.activeFolderId !== null ? state.activeFolderId : (state.folders[0]?.id || 1);
+      let added = 0;
+
+      for (const file of files) {
+        const lower = file.name.toLowerCase();
+        const fileType = lower.endsWith('.epub') ? 'epub' : lower.endsWith('.pdf') ? 'pdf' : null;
+        if (!fileType) {
+          showToast(`Unsupported: ${file.name}`);
+          continue;
+        }
+        const title = file.name.replace(/\.(epub|pdf)$/i, '').replace(/[_-]+/g, ' ');
+        const coverDataUrl = fileType === 'pdf' ? await generatePdfCoverDataUrl(file) : null;
+        const book = {
+          id: state.nextId++,
+          title,
+          author: '',
+          fileType,
+          folderId: targetFolderId,
+          isCurrentlyReading: false,
+          progressPct: 0,
+          coverDataUrl,
+          blob: file
+        };
+        state.books.unshift(book);
+        await dbPut('books', book);
+        added++;
+      }
+
+      event.target.value = '';
+      if (added > 0) {
+        state.activeFolderId = targetFolderId;
+        renderDashboard();
+        showToast(`Added ${added} book${added > 1 ? 's' : ''}`);
+      }
+    }
+
+    async function loadSampleBook() {
+      try {
+        const targetFolderId = state.activeFolderId !== null ? state.activeFolderId : (state.folders[0]?.id || 1);
+        let book = state.books.find(b => b.isSample);
+
+        if (!book) {
+          book = {
+            id: state.nextId++,
+            title: 'On Quiet Reading',
+            author: 'Folio Press',
+            fileType: 'epub',
+            folderId: targetFolderId,
+            isCurrentlyReading: true,
+            progressPct: 20,
+            isSample: true,
+            sampleChapters: [
+              {
+                title: 'Chapter 1: The Calm Desk',
+                pages: [
+                  `<h1>Chapter 1: The Calm Desk</h1>
+                   <p>Good reading tools disappear into the background. When you open a book, the screen should feel like warm paper resting on a wooden desk—free from blinking badges or crowded toolbars.</p>
+                   <blockquote>"A room without books is like a body without a soul." — Marcus Tullius Cicero</blockquote>
+                   <p>Tap the <strong>right side</strong> of this page to move forward, the <strong>left side</strong> to go back, or the <strong>center</strong> to toggle the top bar and bottom hairline progress bar.</p>`,
+                  `<p>Tap the <strong>chapter title</strong> at the top to see ONLY the clean folder hierarchy: highest-level folder, nested subfolders, book title, and chapter list.</p>
+                   <p>Open the <strong>⋮ menu</strong> on the top right to toggle <em>Currently reading</em>, switch fonts (Serif, Sans, Bookish, Mono), change themes, or adjust text size.</p>`
+                ]
+              },
+              {
+                title: 'Chapter 2: Non-Destructive Highlights',
+                pages: [
+                  `<h1>Chapter 2: Non-Destructive Highlights</h1>
+                   <p>Select any sentence here to highlight it in Yellow, Green, Blue, or Pink with an optional note.</p>
+                   <p>Click directly on any saved highlight to show its <strong>start/end selection bars</strong> and edit bar. You can change the color, edit the note, or tap <strong>Adjust Selection</strong>—your note is always preserved.</p>`,
+                  `<p>Every highlight you create also appears in the <strong>Marks</strong> tab inside the slide-out sidebar, neatly grouped by book so you can jump back anytime.</p>
+                   <blockquote>"Reading is a conversation. All books talk. But a good book listens as well." — Mark Haddon</blockquote>`
+                ]
+              },
+              {
+                title: 'Chapter 3: Tabs & Currently Reading',
+                pages: [
+                  `<h1>Chapter 3: Tabs & Currently Reading</h1>
+                   <p>Notice how <strong>Open Books</strong> in the sidebar stay open as tabs until you explicitly close them with <strong>×</strong>—completely separate from your <strong>Currently Reading</strong> shelf on the dashboard.</p>
+                   <p>Use <strong>☰ → + Add</strong> in the sidebar to upload any PDF or EPUB directly.</p>`
+                ]
+              }
+            ]
+          };
+          state.books.unshift(book);
+          await dbPut('books', book);
+        }
+
+        state.activeFolderId = book.folderId;
+        await openBook(book.id);
+      } catch (err) {
+        console.error('Failed to load sample book:', err);
+        showToast('Could not open sample book.');
+      }
+    }
+
+    // =========================================================================
+    // Reader View, Chrome Toggle, Tap-to-Turn & Hairline Progress Bar
+    // =========================================================================
+    async function openBook(bookId) {
+      const book = state.books.find(b => b.id === bookId);
+      if (!book) return;
+
+      state.activeBook = book;
+      addBookTab(book.id);
+      state.chromeVisible = true;
+      document.getElementById('reader-header').classList.remove('reader-header-hidden');
+      document.getElementById('reader-footer').classList.remove('reader-footer-hidden');
+      closeAllReaderMenus();
+      hideHighlightTooltip();
+      closeEditHighlightPopover();
+      cancelAdjustSelection();
+
+      showView('reader');
+      document.getElementById('reader-chapter-title').textContent = book.title;
+      updateProgressBar(book.progressPct || 0, 1, 1);
+
+      try {
+        if (book.isSample && book.sampleChapters) {
+          state.chapters = book.sampleChapters;
+          state.chapterIdx = 0;
+          state.pageIdx = 0;
+          state.pdfDoc = null;
+          showStage('epub');
+          renderEpubPage();
+        } else if (book.fileType === 'epub') {
+          state.pdfDoc = null;
+          showStage('epub');
+          await parseEpubBlob(book.blob);
+        } else {
+          state.pdfReflow = false;
+          showStage('pdf');
+          await parsePdfBlob(book.blob);
+        }
+      } catch (err) {
+        console.error('Error opening book:', err);
+        showStage('epub');
+        document.getElementById('epub-content').innerHTML =
+          `<h1>Could not render book</h1><p>${escapeHtml(err && err.message ? err.message : 'An unexpected error occurred.')}</p>`;
+        showToast('Error opening book.');
+      }
+
+      updateOverflowMeta();
+      renderSidebar();
+    }
+
+    function showStage(mode) {
+      document.getElementById('epub-stage').classList.toggle('hidden', mode !== 'epub');
+      document.getElementById('pdf-stage').classList.toggle('hidden', mode !== 'pdf');
+      document.getElementById('pdf-reflow-stage').classList.toggle('hidden', mode !== 'pdf-reflow');
+      document.getElementById('ov-pdf-mode-row').classList.toggle('hidden', !(state.activeBook && state.activeBook.fileType === 'pdf'));
+    }
+
+    function updateProgressBar(pct, current, total) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      document.getElementById('reader-progress-fill').style.width = `${clamped}%`;
+      document.getElementById('reader-progress-caption').textContent = `${clamped}%  •  ${current} / ${total}`;
+      if (state.activeBook && state.activeBook.progressPct !== clamped) {
+        state.activeBook.progressPct = clamped;
+        dbPut('books', state.activeBook);
+      }
+    }
+
+    function handleStageTap(event) {
+      if (!state.activeBook) return;
+      if (state.adjustingHighlightId) return;
+      if (event.target.closest('button, a, input, textarea, mark, .pdf-hl-rect, #highlight-tooltip, #edit-highlight-popover, #chapter-dropdown, #overflow-menu, #adjust-selection-banner')) return;
+      const sel = window.getSelection();
+      if (sel && sel.toString().trim().length > 0) return;
+
+      const stage = document.getElementById('reader-stage');
+      const rect = stage.getBoundingClientRect();
+      const relX = (event.clientX - rect.left) / rect.width;
+
+      if (relX < 0.33) {
+        turnPage(-1);
+      } else if (relX > 0.67) {
+        turnPage(1);
+      } else {
+        state.chromeVisible = !state.chromeVisible;
+        document.getElementById('reader-header').classList.toggle('reader-header-hidden', !state.chromeVisible);
+        document.getElementById('reader-footer').classList.toggle('reader-footer-hidden', !state.chromeVisible);
+        if (!state.chromeVisible) closeAllReaderMenus();
+      }
+    }
+
+    function turnPage(dir) {
+      if (!state.activeBook) return;
+      hideHighlightTooltip();
+      closeEditHighlightPopover();
+
+      if (state.activeBook.fileType === 'pdf' && state.pdfDoc) {
+        const next = state.pdfPage + dir;
+        if (next >= 1 && next <= state.pdfDoc.numPages) {
+          state.pdfPage = next;
+          renderPdfPage();
+          document.getElementById('reader-stage').scrollTop = 0;
+          flashTapHint(`${state.pdfPage} / ${state.pdfDoc.numPages}`);
+        }
+        return;
+      }
+
+      const ch = state.chapters[state.chapterIdx];
+      if (!ch) return;
+
+      if (dir === 1) {
+        if (state.pageIdx + 1 < ch.pages.length) state.pageIdx++;
+        else if (state.chapterIdx + 1 < state.chapters.length) { state.chapterIdx++; state.pageIdx = 0; }
+        else { flashTapHint('End of book'); return; }
+      } else {
+        if (state.pageIdx - 1 >= 0) state.pageIdx--;
+        else if (state.chapterIdx - 1 >= 0) {
+          state.chapterIdx--;
+          state.pageIdx = Math.max(0, state.chapters[state.chapterIdx].pages.length - 1);
+        } else { flashTapHint('Start of book'); return; }
+      }
+
+      renderEpubPage();
+      document.getElementById('reader-stage').scrollTop = 0;
+    }
+
+    function exitReaderToFolder() {
+      closeAllReaderMenus();
+      hideHighlightTooltip();
+      closeEditHighlightPopover();
+      cancelAdjustSelection();
+      state.activeBook = null;
+      renderDashboard();
+    }
+
+    function closeAllReaderMenus() {
+      document.getElementById('chapter-dropdown').classList.add('hidden');
+      document.getElementById('overflow-menu').classList.add('hidden');
+      document.getElementById('menu-backdrop').classList.add('hidden');
+      document.getElementById('chapter-caret').style.transform = 'rotate(0deg)';
+    }
+
+    // STRICT HIERARCHY-ONLY DROPDOWN
+    function toggleChapterDropdown(e) {
+      e.stopPropagation();
+      const dd = document.getElementById('chapter-dropdown');
+      const isOpen = !dd.classList.contains('hidden');
+      closeAllReaderMenus();
+      if (!isOpen) {
+        renderHierarchyDropdown();
+        dd.classList.remove('hidden');
+        document.getElementById('menu-backdrop').classList.remove('hidden');
+        document.getElementById('chapter-caret').style.transform = 'rotate(180deg)';
+      }
+    }
+
+    function renderHierarchyDropdown() {
+      if (!state.activeBook) return;
+      const list = document.getElementById('dd-hierarchy-list');
+      const path = getFolderPath(state.activeBook.folderId);
+      let html = '';
+
+      path.forEach((f, idx) => {
+        const pad = idx * 14;
+        const prefix = idx > 0 ? '<span class="text-mut mr-1">›</span>' : '';
+        html += `
+          <button type="button" onclick="navigateToFolderFromReader(${f.id})"
+                  style="padding-left:${10 + pad}px"
+                  class="w-full text-left py-1.5 pr-3 rounded-lg text-xs text-sec hover:bg-black/5 truncate flex items-center cursor-pointer">
+            ${prefix}<span class="truncate">${escapeHtml(f.name)}</span>
+          </button>`;
+      });
+
+      const bookPad = path.length * 14;
+      html += `
+        <div style="padding-left:${10 + bookPad}px"
+             class="py-1.5 pr-3 text-xs font-semibold flex items-center truncate">
+          ${path.length > 0 ? '<span class="text-mut mr-1">›</span>' : ''}
+          <span class="truncate">${escapeHtml(state.activeBook.title)}</span>
+        </div>`;
+
+      const chPad = bookPad + 14;
+      if (state.activeBook.fileType === 'pdf' && state.pdfDoc) {
+        if (state.pdfOutline && state.pdfOutline.length > 0) {
+          const activeCh = getActivePdfChapter(state.pdfPage);
+          state.pdfOutline.forEach(ch => {
+            const isActive = activeCh && activeCh.page === ch.page && activeCh.title === ch.title;
+            const indent = chPad + (ch.depth || 0) * 12;
+            html += `
+              <button type="button" onclick="jumpToPdfPage(${ch.page})"
+                      style="padding-left:${10 + indent}px"
+                      class="w-full text-left py-1.5 pr-3 rounded-lg text-xs transition flex items-center justify-between gap-2 cursor-pointer ${isActive ? 'btn-primary font-semibold' : 'hover:bg-black/5 text-sec'}">
+                <span class="truncate">${escapeHtml(ch.title)}</span>
+                <span class="text-[10px] opacity-60 shrink-0 tabular-nums">p.${ch.page}</span>
+              </button>`;
+          });
+        } else {
+          html += `<div style="padding-left:${10 + chPad}px" class="py-1 pr-3 text-[10px] text-mut italic">No chapters embedded — showing pages</div>`;
+          for (let p = 1; p <= state.pdfDoc.numPages; p++) {
+            const active = p === state.pdfPage;
+            html += `
+              <button type="button" onclick="jumpToPdfPage(${p})"
+                      style="padding-left:${10 + chPad}px"
+                      class="w-full text-left py-1.5 pr-3 rounded-lg text-xs transition cursor-pointer ${active ? 'btn-primary font-semibold' : 'hover:bg-black/5 text-sec'}">
+                Page ${p}
+              </button>`;
+          }
+        }
+      } else {
+        state.chapters.forEach((ch, idx) => {
+          const active = idx === state.chapterIdx;
+          html += `
+            <button type="button" onclick="jumpToChapter(${idx})"
+                    style="padding-left:${10 + chPad}px"
+                    class="w-full text-left py-1.5 pr-3 rounded-lg text-xs transition truncate cursor-pointer ${active ? 'btn-primary font-semibold' : 'hover:bg-black/5 text-sec'}">
+              ${escapeHtml(ch.title)}
+            </button>`;
+        });
+      }
+
+      list.innerHTML = html;
+    }
+
+    function navigateToFolderFromReader(folderId) {
+      closeAllReaderMenus();
+      state.activeFolderId = folderId;
+      state.activeBook = null;
+      renderDashboard();
+    }
+
+    // 3-DOT OVERFLOW MENU
+    function toggleOverflowMenu(e) {
+      e.stopPropagation();
+      const menu = document.getElementById('overflow-menu');
+      const isOpen = !menu.classList.contains('hidden');
+      closeAllReaderMenus();
+      if (!isOpen) {
+        updateOverflowMeta();
+        menu.classList.remove('hidden');
+        document.getElementById('menu-backdrop').classList.remove('hidden');
+      }
+    }
+
+    function updateOverflowMeta() {
+      if (!state.activeBook) return;
+      const isCR = Boolean(state.activeBook.isCurrentlyReading);
+      const pill = document.getElementById('cr-status-pill');
+      pill.textContent = isCR ? 'On' : 'Off';
+      pill.className = isCR
+        ? 'text-[10px] px-2 py-0.5 rounded-full btn-primary font-semibold'
+        : 'text-[10px] px-2 py-0.5 rounded-full subtle text-mut';
+
+      const hlCount = state.highlights.filter(h => h.bookId === state.activeBook.id).length;
+      document.getElementById('ov-hl-count').textContent = hlCount;
+      document.getElementById('ov-scale-label').textContent = `${state.fontSize}px`;
+
+      if (state.activeBook.fileType === 'pdf') {
+        document.getElementById('btn-mode-original').classList.toggle('btn-primary', !state.pdfReflow);
+        document.getElementById('btn-mode-reflow').classList.toggle('btn-primary', state.pdfReflow);
+        document.getElementById('ov-scale-name').textContent = state.pdfReflow ? 'Text Size' : 'Reflow Text Size';
+        renderAuditPanel();
+      } else {
+        document.getElementById('ov-scale-name').textContent = 'Text Size';
+      }
+    }
+
+    function renderAuditPanel() {
+      const badge = document.getElementById('audit-badge');
+      const metrics = document.getElementById('audit-metrics');
+      const a = state.lastAudit;
+
+      if (!a) {
+        badge.textContent = '—';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-black/10 text-sec';
+        metrics.innerHTML = 'Switch to <strong>Smart Reflow</strong> to audit this page against the original PDF.';
+        return;
+      }
+      if (a.isScanned) {
+        badge.textContent = 'Scanned / Empty';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-700';
+        metrics.innerHTML = 'No selectable text layer found on this page. Original Page View is recommended.';
+        return;
+      }
+      const ok = a.wordRetention >= 92 && !a.multiColumnWarning;
+      badge.textContent = ok ? `${a.wordRetention}% Match` : `Verify (${a.wordRetention}%)`;
+      badge.className = ok
+        ? 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700'
+        : 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700';
+
+      let html = `
+        <div><strong>Word retention:</strong> ${a.reflowWords} / ${a.rawWords} (${a.wordRetention}%)</div>
+        <div><strong>Char retention:</strong> ${a.charRetention}%</div>
+        <div><strong>Lines kept:</strong> ${a.keptLines} of ${a.totalLines}</div>
+      `;
+      if (a.multiColumnWarning) {
+        html += `<div class="text-amber-700 font-medium">⚠ Possible multi-column layout jump detected.</div>`;
+      }
+      if (a.droppedLines && a.droppedLines.length > 0) {
+        html += `<div class="pt-1 border-t border-theme"><span class="font-medium">Dropped tokens:</span> ${a.droppedLines.map(t => `"${escapeHtml(t)}"`).join(', ')}</div>`;
+      }
+      metrics.innerHTML = html;
+    }
+
+    function jumpToChapter(idx) {
+      state.chapterIdx = idx;
+      state.pageIdx = 0;
+      closeAllReaderMenus();
+      renderEpubPage();
+      document.getElementById('reader-stage').scrollTop = 0;
+    }
+
+    function jumpToPdfPage(p) {
+      state.pdfPage = p;
+      closeAllReaderMenus();
+      renderPdfPage();
+      document.getElementById('reader-stage').scrollTop = 0;
+    }
+
+    // =========================================================================
+    // PDF.js Engine, Outline Extraction & Non-Silently-Failing Smart Reflow
+    // =========================================================================
+    async function extractPdfOutline(pdfDoc) {
+      const chapters = [];
+      try {
+        const outline = await pdfDoc.getOutline();
+        if (!outline || !Array.isArray(outline) || outline.length === 0) return chapters;
+
+        const resolvePage = async (dest) => {
+          try {
+            let resolved = dest;
+            if (typeof dest === 'string') resolved = await pdfDoc.getDestination(dest);
+            if (Array.isArray(resolved) && resolved[0]) {
+              const idx = await pdfDoc.getPageIndex(resolved[0]);
+              return idx + 1;
+            }
+          } catch (e) {}
+          return null;
+        };
+
+        const walk = async (items, depth) => {
+          for (const item of items) {
+            if (!item) continue;
+            const page = item.dest ? await resolvePage(item.dest) : null;
+            if (page !== null && item.title) {
+              chapters.push({ title: String(item.title).trim(), page, depth });
+            }
+            if (Array.isArray(item.items) && item.items.length > 0) {
+              await walk(item.items, Math.min(depth + 1, 4));
+            }
+          }
+        };
+        await walk(outline, 0);
+      } catch (err) {
+        console.warn('PDF outline skipped safely:', err);
+      }
+      return chapters;
+    }
+
+    function getActivePdfChapter(pageNum) {
+      if (!state.pdfOutline || state.pdfOutline.length === 0) return null;
+      let active = state.pdfOutline[0];
+      for (const ch of state.pdfOutline) {
+        if (ch.page <= pageNum) active = ch;
+        else break;
+      }
+      return active;
+    }
+
+    async function parsePdfBlob(blob) {
+      try {
+        if (typeof window.pdfjsLib === 'undefined') {
+          showStage('pdf-reflow');
+          document.getElementById('pdf-reflow-content').innerHTML =
+            '<h1>PDF.js Unavailable</h1><p>PDF.js could not load from CDN. Try the built-in <strong>Sample Book</strong> or open this HTML file directly in your browser.</p>';
+          return;
+        }
+        if (window.pdfjsLib.GlobalWorkerOptions) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+        document.getElementById('pdf-loading').classList.remove('hidden');
+        const buf = await blob.arrayBuffer();
+        state.pdfDoc = await window.pdfjsLib.getDocument({ data: buf }).promise;
+        state.pdfPage = 1;
+        state.lastAudit = null;
+        state.pdfOutline = [];
+
+        try { state.pdfOutline = await extractPdfOutline(state.pdfDoc); }
+        catch (e) { state.pdfOutline = []; }
+
+        await renderPdfPage();
+      } catch (err) {
+        console.error('Error parsing PDF:', err);
+        showStage('pdf-reflow');
+        document.getElementById('pdf-reflow-content').innerHTML =
+          `<h1>Could not open PDF</h1><p>${escapeHtml(err && err.message ? err.message : 'Unreadable PDF file.')}</p>`;
+        showToast('Could not open PDF file.');
+      } finally {
+        document.getElementById('pdf-loading').classList.add('hidden');
+      }
+    }
+
+    function setPdfMode(useReflow) {
+      state.pdfReflow = Boolean(useReflow);
+      showStage(state.pdfReflow ? 'pdf-reflow' : 'pdf');
+      closeAllReaderMenus();
+      updateOverflowMeta();
+      if (state.pdfReflow) renderSmartReflow(state.pdfPage);
+      else renderPdfPage();
+    }
+
+    async function renderPdfPage() {
+      if (!state.pdfDoc) return;
+      if (state.pdfReflow) {
+        await renderSmartReflow(state.pdfPage);
+        return;
+      }
+
+      try {
+        const page = await state.pdfDoc.getPage(state.pdfPage);
+        const activeCh = getActivePdfChapter(state.pdfPage);
+        document.getElementById('reader-chapter-title').textContent = activeCh ? activeCh.title : `Page ${state.pdfPage}`;
+        updateProgressBar((state.pdfPage / state.pdfDoc.numPages) * 100, state.pdfPage, state.pdfDoc.numPages);
+
+        if (state.pdfRenderTask) {
+          try { state.pdfRenderTask.cancel(); } catch (e) {}
+        }
+
+        const container = document.getElementById('pdf-container');
+        const availWidth = Math.max(280, Math.min(860, (container.clientWidth || window.innerWidth - 32)));
+        const baseViewport = page.getViewport({ scale: 1 });
+        const scale = availWidth / baseViewport.width;
+        const viewport = page.getViewport({ scale });
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        const canvas = document.getElementById('pdf-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = Math.floor(viewport.width * dpr);
+        canvas.height = Math.floor(viewport.height * dpr);
+        canvas.style.width = `${Math.floor(viewport.width)}px`;
+        canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+        const wrapper = document.getElementById('pdf-page-wrapper');
+        wrapper.style.width = `${Math.floor(viewport.width)}px`;
+        wrapper.style.height = `${Math.floor(viewport.height)}px`;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        state.pdfRenderTask = page.render({ canvasContext: ctx, viewport });
+        try { await state.pdfRenderTask.promise; }
+        catch (e) { if (e && e.name === 'RenderingCancelledException') return; throw e; }
+
+        const textLayer = document.getElementById('pdf-text-layer');
+        textLayer.innerHTML = '';
+        textLayer.style.width = `${Math.floor(viewport.width)}px`;
+        textLayer.style.height = `${Math.floor(viewport.height)}px`;
+        textLayer.style.setProperty('--scale-factor', viewport.scale);
+
+        const textContent = await page.getTextContent();
+        await window.pdfjsLib.renderTextLayer({
+          textContentSource: textContent,
+          container: textLayer,
+          viewport,
+          textDivs: []
+        }).promise;
+
+        renderPdfHighlights();
+      } catch (err) {
+        console.error('Error rendering PDF page:', err);
+        showToast('Error rendering page.');
+      }
+    }
+
+    async function renderSmartReflow(pageNum) {
+      const contentEl = document.getElementById('pdf-reflow-content');
+      const banner = document.getElementById('reflow-warning-banner');
+      const bannerText = document.getElementById('reflow-warning-text');
+
+      showStage('pdf-reflow');
+      contentEl.style.fontSize = `${state.fontSize}px`;
+
+      if (!state.pdfDoc) {
+        banner.classList.remove('hidden');
+        bannerText.textContent = 'No PDF document is currently loaded.';
+        contentEl.innerHTML = '<p class="text-sec italic">Please reopen the PDF and try Smart Reflow again.</p>';
+        return;
+      }
+
+      const targetPage = Math.min(Math.max(1, Number(pageNum) || state.pdfPage || 1), state.pdfDoc.numPages);
+      state.pdfPage = targetPage;
+      const activeCh = getActivePdfChapter(targetPage);
+      document.getElementById('reader-chapter-title').textContent = activeCh ? activeCh.title : `Page ${targetPage}`;
+      updateProgressBar((targetPage / state.pdfDoc.numPages) * 100, targetPage, state.pdfDoc.numPages);
+
+      banner.classList.add('hidden');
+      contentEl.innerHTML = '<p class="text-mut italic">Scanning page text for Smart Reflow…</p>';
+
+      try {
+        const page = await state.pdfDoc.getPage(targetPage);
+        const tc = await page.getTextContent();
+        const rawItems = (tc && Array.isArray(tc.items))
+          ? tc.items.filter(i => i && typeof i.str === 'string' && i.str.trim().length > 0)
+          : [];
+
+        if (rawItems.length === 0) {
+          state.lastAudit = { isScanned: true };
+          renderAuditPanel();
+          banner.classList.remove('hidden');
+          bannerText.textContent = 'Scanned/image page detected: no selectable text layer was found on this page.';
+          contentEl.innerHTML = '<p class="text-sec italic">No text could be extracted from this page. Tap "Compare Original" to view the page image.</p>';
+          return;
+        }
+
+        const rawText = rawItems.map(i => i.str).join(' ').replace(/\s+/g, ' ').trim();
+        const rawWords = rawText.split(/\s+/).filter(Boolean).length;
+        const rawChars = rawText.replace(/\s+/g, '').length;
+
+        const items = rawItems.map(i => ({
+          str: i.str,
+          x: i.transform ? i.transform[4] : 0,
+          y: i.transform ? i.transform[5] : 0,
+          w: i.width || 0,
+          h: Math.abs(i.height || (i.transform && i.transform[3]) || 12)
+        })).sort((a, b) => (Math.abs(b.y - a.y) > Math.max(4, Math.min(a.h, b.h) * 0.45) ? b.y - a.y : a.x - b.x));
+
+        const lines = [];
+        let multiColGaps = 0;
+        for (const item of items) {
+          const last = lines[lines.length - 1];
+          if (last && Math.abs(last.y - item.y) <= Math.max(4, Math.min(last.h, item.h) * 0.45)) {
+            if (item.x - last.endX > Math.max(48, item.h * 4)) multiColGaps++;
+            last.parts.push(item.str);
+            last.endX = Math.max(last.endX, item.x + item.w);
+          } else {
+            lines.push({ y: item.y, h: item.h, endX: item.x + item.w, parts: [item.str] });
+          }
+        }
+
+        const droppedLines = [];
+        const keptLines = [];
+        lines.forEach((l, idx) => {
+          const text = l.parts.join(' ').replace(/\s+/g, ' ').trim();
+          const isEdge = idx === 0 || idx === lines.length - 1;
+          const isPageNum = /^(page\s*)?\d+(\s*(of|\/)\s*\d+)?$/i.test(text);
+          if (isEdge && isPageNum) droppedLines.push(text);
+          else keptLines.push({ y: l.y, h: l.h, text });
+        });
+
+        const gaps = [];
+        for (let i = 1; i < keptLines.length; i++) {
+          const g = keptLines[i - 1].y - keptLines[i].y;
+          if (g > 2 && g < 60) gaps.push(g);
+        }
+        gaps.sort((a, b) => a - b);
+        const medianGap = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 14;
+
+        const paragraphs = [];
+        let current = '';
+        for (let i = 0; i < keptLines.length; i++) {
+          const line = keptLines[i];
+          const prev = keptLines[i - 1];
+          const gap = prev ? prev.y - line.y : 0;
+          const prevEndedSentence = prev && /[.!?]["”’)]?$/.test(prev.text);
+          const isNewPara = prev && (gap > medianGap * 1.38 || (prevEndedSentence && gap > medianGap * 1.15));
+
+          if (!current) current = line.text;
+          else if (isNewPara) { paragraphs.push(current); current = line.text; }
+          else if (current.endsWith('-') && !current.endsWith(' -')) current = current.slice(0, -1) + line.text;
+          else current += ' ' + line.text;
+        }
+        if (current) paragraphs.push(current);
+
+        const reflowText = paragraphs.join(' ').replace(/\s+/g, ' ').trim();
+        const reflowWords = reflowText.split(/\s+/).filter(Boolean).length;
+        const reflowChars = reflowText.replace(/\s+/g, '').length;
+        const wordRetention = rawWords > 0 ? Math.min(100, Math.round((reflowWords / rawWords) * 100)) : 100;
+        const charRetention = rawChars > 0 ? Math.min(100, Math.round((reflowChars / rawChars) * 100)) : 100;
+        const multiColumnWarning = multiColGaps >= 3;
+
+        state.lastAudit = {
+          isScanned: false,
+          rawWords,
+          reflowWords,
+          wordRetention,
+          charRetention,
+          totalLines: lines.length,
+          keptLines: keptLines.length,
+          droppedLines,
+          multiColumnWarning
+        };
+        renderAuditPanel();
+
+        if (wordRetention < 92 || multiColumnWarning) {
+          banner.classList.remove('hidden');
+          bannerText.textContent = multiColumnWarning
+            ? `Conversion notice (${wordRetention}% word retention): possible multi-column layout detected on this page.`
+            : `Conversion notice: only ${wordRetention}% of raw PDF words matched after reflow.`;
+        } else {
+          banner.classList.add('hidden');
+        }
+
+        contentEl.innerHTML = paragraphs.length
+          ? paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join('')
+          : '<p class="text-sec italic">No readable paragraphs were produced for this page.</p>';
+
+        const hls = state.highlights.filter(h =>
+          h.bookId === state.activeBook.id && h.pageNumber === targetPage
+        );
+        hls.forEach(h => wrapQuoteWithMark(contentEl, h));
+      } catch (err) {
+        console.error('Smart Reflow error:', err);
+        state.lastAudit = { isScanned: false, rawWords: 0, reflowWords: 0, wordRetention: 0, charRetention: 0, totalLines: 0, keptLines: 0, droppedLines: [], multiColumnWarning: false };
+        renderAuditPanel();
+        banner.classList.remove('hidden');
+        bannerText.textContent = `Smart Reflow error: ${err && err.message ? err.message : 'Unable to extract text from this page.'}`;
+        contentEl.innerHTML = '<p class="text-sec italic">Tap "Compare Original" to view the original PDF page.</p>';
+        showToast('Smart Reflow failed on this page.');
+      }
+    }
+
+    function renderPdfHighlights() {
+      const layer = document.getElementById('pdf-highlight-layer');
+      layer.innerHTML = '';
+      const hls = state.highlights.filter(h =>
+        h.bookId === state.activeBook.id && h.pageNumber === state.pdfPage && Array.isArray(h.normRects)
+      );
+      for (const h of hls) {
+        const isActive = state.editingHighlightId === h.id || state.adjustingHighlightId === h.id;
+        h.normRects.forEach((r, idx) => {
+          const div = document.createElement('div');
+          div.className = `hl-${h.color} pdf-hl-rect absolute rounded-sm ${isActive ? 'hl-active' : ''}`;
+          div.style.left = `${r.x * 100}%`;
+          div.style.top = `${r.y * 100}%`;
+          div.style.width = `${r.w * 100}%`;
+          div.style.height = `${r.h * 100}%`;
+          div.onclick = (e) => {
+            e.stopPropagation();
+            if (!state.adjustingHighlightId) openEditHighlightPopover(h.id, div.getBoundingClientRect());
+          };
+          layer.appendChild(div);
+
+          // Render visible start/end selection handles on active highlight
+          if (isActive && idx === 0) {
+            const hs = document.createElement('div');
+            hs.className = 'pdf-hl-handle pdf-hl-handle-start';
+            hs.style.left = `${r.x * 100}%`;
+            hs.style.top = `${r.y * 100}%`;
+            hs.style.height = `${r.h * 100}%`;
+            layer.appendChild(hs);
+          }
+          if (isActive && idx === h.normRects.length - 1) {
+            const he = document.createElement('div');
+            he.className = 'pdf-hl-handle pdf-hl-handle-end';
+            he.style.left = `${(r.x + r.w) * 100}%`;
+            he.style.top = `${r.y * 100}%`;
+            he.style.height = `${r.h * 100}%`;
+            layer.appendChild(he);
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // EPUB Parsing & Rendering
+    // =========================================================================
+    async function parseEpubBlob(blob) {
+      try {
+        if (typeof window.JSZip === 'undefined') {
+          state.chapters = [{ title: 'Notice', pages: ['<p>JSZip could not load in this preview environment. Try the built-in <strong>Sample Book</strong> or open this HTML file directly in your browser.</p>'] }];
+          state.chapterIdx = 0; state.pageIdx = 0;
+          renderEpubPage();
+          return;
+        }
+        const zip = await window.JSZip.loadAsync(blob);
+        const containerFile = zip.file('META-INF/container.xml');
+        if (!containerFile) throw new Error('Invalid EPUB');
+        const cXml = await containerFile.async('string');
+        const opfPath = new DOMParser().parseFromString(cXml, 'text/xml').querySelector('rootfile')?.getAttribute('full-path');
+        const opfXml = await zip.file(opfPath).async('string');
+        const opfDoc = new DOMParser().parseFromString(opfXml, 'text/xml');
+        const baseDir = opfPath.includes('/') ? opfPath.substring(0, opfPath.lastIndexOf('/') + 1) : '';
+        const manifest = {};
+        opfDoc.querySelectorAll('manifest item').forEach(i => manifest[i.getAttribute('id')] = i.getAttribute('href'));
+        const spine = Array.from(opfDoc.querySelectorAll('spine itemref')).map(i => i.getAttribute('idref'));
+
+        const chapters = [];
+        for (let i = 0; i < spine.length; i++) {
+          const href = manifest[spine[i]];
+          if (!href) continue;
+          const clean = decodeURIComponent(href.split('#')[0]);
+          const f = zip.file(baseDir + clean) || zip.file(clean);
+          if (!f) continue;
+          const html = await f.async('string');
+          const parsed = new DOMParser().parseFromString(html, 'text/html');
+          const title = parsed.querySelector('h1, h2, title')?.textContent?.trim() || `Chapter ${i + 1}`;
+          chapters.push({ title, pages: [parsed.body ? parsed.body.innerHTML : html] });
+        }
+
+        state.chapters = chapters.length ? chapters : [{ title: 'Book', pages: ['<p>No readable chapters found.</p>'] }];
+        state.chapterIdx = 0;
+        state.pageIdx = 0;
+        renderEpubPage();
+      } catch (err) {
+        console.error(err);
+        state.chapters = [{ title: 'Error', pages: ['<p>Could not parse this EPUB file.</p>'] }];
+        state.chapterIdx = 0; state.pageIdx = 0;
+        renderEpubPage();
+      }
+    }
+
+    function getEpubFlatPageProgress() {
+      let total = 0;
+      let current = 0;
+      state.chapters.forEach((ch, idx) => {
+        if (idx < state.chapterIdx) current += ch.pages.length;
+        if (idx === state.chapterIdx) current += state.pageIdx + 1;
+        total += ch.pages.length;
+      });
+      return { current: Math.max(1, current), total: Math.max(1, total) };
+    }
+
+    function renderEpubPage() {
+      const ch = state.chapters[state.chapterIdx];
+      if (!ch) return;
+      document.getElementById('reader-chapter-title').textContent = ch.title;
+      const prog = getEpubFlatPageProgress();
+      updateProgressBar((prog.current / prog.total) * 100, prog.current, prog.total);
+
+      const content = document.getElementById('epub-content');
+      content.style.fontSize = `${state.fontSize}px`;
+      content.innerHTML = ch.pages[state.pageIdx] || '';
+
+      const hls = state.highlights.filter(h =>
+        h.bookId === state.activeBook.id && h.chapterIndex === state.chapterIdx
+      );
+      hls.forEach(h => wrapQuoteWithMark(content, h));
+    }
+
+    function wrapQuoteWithMark(root, highlightObj) {
+      const quote = highlightObj.quote;
+      if (!quote || quote.length < 2) return;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+      let node;
+      while ((node = walker.nextNode())) {
+        const idx = node.nodeValue.indexOf(quote);
+        if (idx !== -1) {
+          const range = document.createRange();
+          range.setStart(node, idx);
+          range.setEnd(node, idx + quote.length);
+          const mark = document.createElement('mark');
+          const isActive = state.editingHighlightId === highlightObj.id || state.adjustingHighlightId === highlightObj.id;
+          mark.className = `hl-${highlightObj.color} ${isActive ? 'hl-active' : ''}`;
+          mark.dataset.hlId = String(highlightObj.id);
+          mark.onclick = (e) => {
+            e.stopPropagation();
+            if (!state.adjustingHighlightId) openEditHighlightPopover(highlightObj.id, mark.getBoundingClientRect());
+          };
+          try { range.surroundContents(mark); } catch (e) {}
+          break;
+        }
+      }
+    }
+
+    // =========================================================================
+    // Text Selection & NON-DESTRUCTIVE Highlight Editing
+    // =========================================================================
+    function computeNormRectsFromRange(range) {
+      if (!state.activeBook || state.activeBook.fileType !== 'pdf' || state.pdfReflow) return null;
+      const wr = document.getElementById('pdf-page-wrapper').getBoundingClientRect();
+      const clientRects = Array.from(range.getClientRects()).filter(r => r.width > 1 && r.height > 1);
+      return clientRects.map(r => ({
+        x: Math.max(0, (r.left - wr.left) / wr.width),
+        y: Math.max(0, (r.top - wr.top) / wr.height),
+        w: Math.min(1, r.width / wr.width),
+        h: Math.min(1, r.height / wr.height)
+      }));
+    }
+
+    function setupHighlightSelection() {
+      const onSelectionEnd = () => {
+        if (!state.activeBook) return;
+        const sel = window.getSelection();
+        const quote = sel ? sel.toString().trim() : '';
+        if (!quote || quote.length < 2) return;
+
+        const stage = document.getElementById('reader-stage');
+        if (!sel.rangeCount || !stage.contains(sel.anchorNode)) return;
+
+        const range = sel.getRangeAt(0);
+        const normRects = computeNormRectsFromRange(range);
+
+        // If we are in NON-DESTRUCTIVE Adjust Selection mode, capture without touching the existing highlight/note!
+        if (state.adjustingHighlightId) {
+          state.pendingAdjustedSelection = { quote, normRects };
+          return;
+        }
+
+        closeEditHighlightPopover();
+        const boundingRect = range.getBoundingClientRect();
+        state.pendingHighlight = {
+          bookId: state.activeBook.id,
+          quote,
+          chapterIndex: state.activeBook.fileType === 'pdf' ? null : state.chapterIdx,
+          pageNumber: state.activeBook.fileType === 'pdf' ? state.pdfPage : null,
+          normRects
+        };
+
+        document.getElementById('hl-note-input').value = '';
+        const tip = document.getElementById('highlight-tooltip');
+        tip.style.left = `${Math.min(window.innerWidth - 135, Math.max(135, boundingRect.left + boundingRect.width / 2))}px`;
+        tip.style.top = `${Math.max(14, boundingRect.top - 84)}px`;
+        tip.classList.remove('hidden');
+      };
+
+      document.addEventListener('mouseup', (e) => {
+        if (e.target.closest('#highlight-tooltip, #edit-highlight-popover, #adjust-selection-banner')) return;
+        onSelectionEnd();
+      });
+      document.addEventListener('touchend', () => setTimeout(onSelectionEnd, 60));
+    }
+
+    function hideHighlightTooltip() {
+      document.getElementById('highlight-tooltip').classList.add('hidden');
+      state.pendingHighlight = null;
+    }
+
+    async function applyPendingHighlight(color) {
+      if (!state.pendingHighlight) return;
+      const note = document.getElementById('hl-note-input').value.trim();
+      const hl = {
+        id: state.nextId++,
+        ...state.pendingHighlight,
+        color,
+        note,
+        createdAt: Date.now()
+      };
+      state.highlights.push(hl);
+      await dbPut('highlights', hl);
+      window.getSelection()?.removeAllRanges();
+      hideHighlightTooltip();
+
+      rerenderCurrentPageHighlights();
+      updateOverflowMeta();
+      renderSidebar();
+      showToast('Highlight saved');
+    }
+
+    function rerenderCurrentPageHighlights() {
+      if (!state.activeBook) return;
+      if (state.activeBook.fileType === 'pdf' && !state.pdfReflow) renderPdfHighlights();
+      else if (state.activeBook.fileType === 'pdf' && state.pdfReflow) renderSmartReflow(state.pdfPage);
+      else renderEpubPage();
+    }
+
+    function openEditHighlightPopover(hlId, rect) {
+      const hl = state.highlights.find(h => h.id === hlId);
+      if (!hl) return;
+      hideHighlightTooltip();
+
+      state.editingHighlightId = hl.id;
+      state.editingHighlightColor = hl.color;
+
+      // Immediately show active outline + selection handle bars on the highlight
+      rerenderCurrentPageHighlights();
+
+      document.getElementById('edit-hl-note').value = hl.note || '';
+      document.querySelectorAll('[data-edit-color]').forEach(btn => {
+        const active = btn.getAttribute('data-edit-color') === hl.color;
+        btn.style.outline = active ? '2px solid var(--accent)' : 'none';
+        btn.style.outlineOffset = '2px';
+      });
+
+      const pop = document.getElementById('edit-highlight-popover');
+      pop.style.left = `${Math.min(window.innerWidth - 170, Math.max(170, rect.left + rect.width / 2))}px`;
+      pop.style.top = `${Math.min(window.innerHeight - 210, Math.max(56, rect.bottom + 10))}px`;
+      pop.classList.remove('hidden');
+    }
+
+    function closeEditHighlightPopover() {
+      document.getElementById('edit-highlight-popover').classList.add('hidden');
+      const hadActive = state.editingHighlightId !== null;
+      state.editingHighlightId = null;
+      if (hadActive && !state.adjustingHighlightId) rerenderCurrentPageHighlights();
+    }
+
+    function setEditingHighlightColor(color) {
+      state.editingHighlightColor = color;
+      const hl = state.highlights.find(h => h.id === state.editingHighlightId);
+      if (hl) {
+        hl.color = color;
+        dbPut('highlights', hl);
+        rerenderCurrentPageHighlights();
+      }
+      document.querySelectorAll('[data-edit-color]').forEach(btn => {
+        const active = btn.getAttribute('data-edit-color') === color;
+        btn.style.outline = active ? '2px solid var(--accent)' : 'none';
+        btn.style.outlineOffset = '2px';
+      });
+    }
+
+    async function saveEditingHighlight() {
+      const hl = state.highlights.find(h => h.id === state.editingHighlightId);
+      if (!hl) return;
+      hl.color = state.editingHighlightColor;
+      hl.note = document.getElementById('edit-hl-note').value.trim();
+      await dbPut('highlights', hl);
+      closeEditHighlightPopover();
+      renderSidebar();
+      showToast('Highlight updated');
+    }
+
+    async function deleteEditingHighlight() {
+      const id = state.editingHighlightId;
+      if (!id) return;
+      state.highlights = state.highlights.filter(h => h.id !== id);
+      await dbDelete('highlights', id);
+      state.editingHighlightId = null;
+      document.getElementById('edit-highlight-popover').classList.add('hidden');
+      rerenderCurrentPageHighlights();
+      updateOverflowMeta();
+      renderSidebar();
+      showToast('Highlight deleted');
+    }
+
+    // NON-DESTRUCTIVE Adjust Selection Mode (NEVER deletes the highlight or its note!)
+    function enterAdjustSelectionMode() {
+      const hl = state.highlights.find(h => h.id === state.editingHighlightId);
+      if (!hl) return;
+      // Preserve any edits typed into the note box before entering selection mode
+      hl.note = document.getElementById('edit-hl-note').value.trim();
+      dbPut('highlights', hl);
+
+      state.adjustingHighlightId = hl.id;
+      state.pendingAdjustedSelection = null;
+      document.getElementById('edit-highlight-popover').classList.add('hidden');
+      document.getElementById('adjust-selection-banner').classList.remove('hidden');
+      rerenderCurrentPageHighlights();
+    }
+
+    async function saveAdjustedSelection() {
+      const hl = state.highlights.find(h => h.id === state.adjustingHighlightId);
+      if (hl && state.pendingAdjustedSelection && state.pendingAdjustedSelection.quote) {
+        hl.quote = state.pendingAdjustedSelection.quote;
+        if (state.pendingAdjustedSelection.normRects) {
+          hl.normRects = state.pendingAdjustedSelection.normRects;
+        }
+        await dbPut('highlights', hl);
+        showToast('Selection updated (note kept)');
+      } else {
+        showToast('No new text selected — original kept');
+      }
+      window.getSelection()?.removeAllRanges();
+      state.adjustingHighlightId = null;
+      state.pendingAdjustedSelection = null;
+      state.editingHighlightId = null;
+      document.getElementById('adjust-selection-banner').classList.add('hidden');
+      rerenderCurrentPageHighlights();
+      renderSidebar();
+    }
+
+    function cancelAdjustSelection() {
+      window.getSelection()?.removeAllRanges();
+      state.adjustingHighlightId = null;
+      state.pendingAdjustedSelection = null;
+      state.editingHighlightId = null;
+      document.getElementById('adjust-selection-banner').classList.add('hidden');
+      rerenderCurrentPageHighlights();
+    }
+
+    // =========================================================================
+    // Markdown Exports
+    // =========================================================================
+    function downloadMarkdown(filename, lines) {
+      const blob = new Blob([lines.join('\n')], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportBookHighlightsMarkdown() {
+      if (!state.activeBook) return;
+      const hls = state.highlights.filter(h => h.bookId === state.activeBook.id);
+      if (hls.length === 0) { showToast('No highlights to export yet.'); return; }
+      const lines = [`# ${state.activeBook.title} — Highlights`, ''];
+      hls.forEach(h => {
+        const loc = h.pageNumber ? `Page ${h.pageNumber}` : `Chapter ${(h.chapterIndex ?? 0) + 1}`;
+        lines.push(`> ${h.quote}`);
+        lines.push(`> — *${loc}* (${h.color})`);
+        if (h.note) lines.push(`> **Note:** ${h.note}`);
+        lines.push('');
+      });
+      downloadMarkdown(`${state.activeBook.title.replace(/[^a-z0-9]+/gi, '_')}_highlights.md`, lines);
+      showToast('Exported book highlights as Markdown');
+    }
+
+    function exportAllMarksMarkdown() {
+      if (state.highlights.length === 0) { showToast('No marks to export yet.'); return; }
+      const lines = ['# Mango Read — All Marks', ''];
+      const groups = {};
+      state.highlights.forEach(h => { (groups[h.bookId] ||= []).push(h); });
+      Object.keys(groups).forEach(bookIdStr => {
+        const book = state.books.find(b => b.id === Number(bookIdStr));
+        lines.push(`## ${book ? book.title : 'Untitled Book'}`, '');
+        groups[bookIdStr].forEach(h => {
+          const loc = h.pageNumber ? `Page ${h.pageNumber}` : `Chapter ${(h.chapterIndex ?? 0) + 1}`;
+          lines.push(`> ${h.quote}`);
+          lines.push(`> — *${loc}* (${h.color})`);
+          if (h.note) lines.push(`> **Note:** ${h.note}`);
+          lines.push('');
+        });
+      });
+      downloadMarkdown('MangoRead_All_Marks.md', lines);
+      showToast('Exported all marks as Markdown');
+    }
+
+    // =========================================================================
+    // Supabase Sync Modal
+    // =========================================================================
+    function openSyncModal() { document.getElementById('modal-sync').classList.remove('hidden'); }
+    function closeSyncModal() { document.getElementById('modal-sync').classList.add('hidden'); }
+    function saveSupabaseConfig() {
+      safeSet('folio_supabase_url', document.getElementById('supabase-url').value.trim());
+      safeSet('folio_supabase_key', document.getElementById('supabase-key').value.trim());
+      closeSyncModal();
+      showToast('Supabase config saved locally');
+    }
+    function copySupabaseSQL() {
+      const sql = document.getElementById('supabase-sql').innerText;
+      const ta = document.createElement('textarea');
+      ta.value = sql;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('SQL schema copied!');
+    }
+  </script>
+</body>
+</html>
